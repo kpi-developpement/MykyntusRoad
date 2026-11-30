@@ -1,11 +1,11 @@
 # Project: MykyntusRoad
-_llm_extractor v3.0 · 2026-11-30 09:45 · 25 files · ~14,526 tokens_
+_llm_extractor v3.0 · 2026-11-30 10:09 · 25 files · ~14,575 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Tailwind, TypeScript
-**Files:** tsx 143, java 137, ts 40, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, js 1
+**Files:** tsx 143, java 138, ts 41, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, js 1
 **Manifests:**
 - `frontend/package.json` — scripts: dev=`next dev -p 3955` | build=`next build` | start=`next start -p 3955` | lint=`eslint` · deps: lucide-react@1.76.0, motion@14.14.0, next@16.4.6, react@19.3.0, react-dom@19.3.0 · devDeps: @tailwindcss/turbopack, @types/node, @types/react, @types/react-dom, eslint, eslint-config-next, tailwindcss, typescript
 
@@ -13,7 +13,7 @@ _llm_extractor v3.0 · 2026-11-30 09:45 · 25 files · ~14,526 tokens_
 - **AppFieldController**: GET /api/fields (findAll) · POST /api/fields (create) · PUT /api/fields/{id} (update) · DELETE /api/fields/{id} (delete) · POST /api/fields/{fieldId}/options (addOption) · PUT /api/fields/{fieldId}/options/{optionId} (updateOption) · DELETE /api/fields/{fieldId}/options/{optionId} (deleteOption)
 - **AuthController**: POST /api/auth/login (login) · GET /api/auth/me (me)
 - **DashboardController**: GET /api/dashboard/days (days) · GET /api/batches (batches) · GET /api/batches/{id}/rollback (preview) · POST /api/batches/{id}/rollback (rollback) · GET /api/me/work (work)
-- **DossierController**: GET /api/dossiers (table) · POST /api/dossiers/search (search) · POST /api/dossiers/facets (facets) · POST /api/dossiers/stats (stats) · PUT /api/dossiers/{dossierId}/values/{fieldId} (updateValue) · PUT /api/dossiers/{dossierId}/flags (setFlags) · DELETE /api/dossiers/{dossierId}/flags (resetFlags) · POST /api/dossiers/export (export) · GET /api/dossiers/{dossierId}/workers/{team} (workers) · POST /api/dossiers/{dossierId}/workers/{team} (join) · DELETE /api/dossiers/{dossierId}/workers/{team} (leave) · GET /api/dossiers/{dossierId}/timeline (timeline)
+- **DossierController**: GET /api/dossiers (table) · POST /api/dossiers/search (search) · POST /api/dossiers/external-ids (externalIds) · POST /api/dossiers/facets (facets) · POST /api/dossiers/stats (stats) · PUT /api/dossiers/{dossierId}/values/{fieldId} (updateValue) · PUT /api/dossiers/{dossierId}/flags (setFlags) · DELETE /api/dossiers/{dossierId}/flags (resetFlags) · POST /api/dossiers/export (export) · GET /api/dossiers/{dossierId}/workers/{team} (workers) · POST /api/dossiers/{dossierId}/workers/{team} (join) · DELETE /api/dossiers/{dossierId}/workers/{team} (leave) · GET /api/dossiers/{dossierId}/timeline (timeline)
 - **FlagController**: GET /api/flags (list) · POST /api/flags (create)
 - **ImportController**: POST /api/imports (importFile) · GET /api/imports (history)
 - **PreferenceController**: GET /api/me/preferences/{key} (get) · PUT /api/me/preferences/{key} (save)
@@ -63,7 +63,7 @@ MykyntusRoad/
           util/ (1 files omitted)
           MykyntusApplication.java
         resources/ (1 files omitted)
-      test/ (9 files omitted)
+      test/ (10 files omitted)
     Dockerfile [omitted]
     pom.xml [omitted]
   frontend/
@@ -96,7 +96,7 @@ MykyntusRoad/
         types/
           index.ts
           navigation.ts [omitted]
-        utils/ (9 files omitted)
+        utils/ (10 files omitted)
     README.md
     … +6 files omitted
   README.md
@@ -109,7 +109,7 @@ MykyntusRoad/
 
 ### README.md
 ````md
-# MyKyntus
+# KynPilote
 
 Import de fichiers Excel (colonnes dynamiques) + suivi des dossiers J-1 / J / J+1.
 
@@ -421,6 +421,9 @@ public class DossierController {
 
     @PostMapping("/search")
     public DossierTableResponse search(@RequestBody DossierSearchRequest request) { … }
+
+    @PostMapping("/external-ids")
+    public List<String> externalIds(@RequestBody DossierSearchRequest request) { … }
 
     @PostMapping("/facets")
     public FacetResponse facets(@Valid @RequestBody FacetRequest request) { … }
@@ -747,7 +750,7 @@ const display = Space_Grotesk({ variable: "--font-space", subsets: ["latin"], di
 const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "MyKyntus",
+  title: "KynPilote",
   description: "Suivi des dossiers - import et pilotage J-1 / J / J+1",
 };
 
@@ -1372,4 +1375,4 @@ export interface PilotWork {
 }
 ```
 ## Not included
-- omitted (budget): 323 files — see `[omitted]` in Structure
+- omitted (budget): 325 files — see `[omitted]` in Structure
