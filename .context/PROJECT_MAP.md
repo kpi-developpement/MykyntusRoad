@@ -1,11 +1,11 @@
 # Project: MykyntusRoad
-_llm_extractor v3.0 · 2026-11-30 10:09 · 25 files · ~14,575 tokens_
+_llm_extractor v3.0 · 2026-11-30 10:20 · 25 files · ~14,662 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Tailwind, TypeScript
-**Files:** tsx 143, java 138, ts 41, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, js 1
+**Files:** tsx 143, java 139, ts 41, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, js 1
 **Manifests:**
 - `frontend/package.json` — scripts: dev=`next dev -p 3955` | build=`next build` | start=`next start -p 3955` | lint=`eslint` · deps: lucide-react@1.76.0, motion@14.14.0, next@16.4.6, react@19.3.0, react-dom@19.3.0 · devDeps: @tailwindcss/turbopack, @types/node, @types/react, @types/react-dom, eslint, eslint-config-next, tailwindcss, typescript
 
@@ -14,7 +14,7 @@ _llm_extractor v3.0 · 2026-11-30 10:09 · 25 files · ~14,575 tokens_
 - **AuthController**: POST /api/auth/login (login) · GET /api/auth/me (me)
 - **DashboardController**: GET /api/dashboard/days (days) · GET /api/batches (batches) · GET /api/batches/{id}/rollback (preview) · POST /api/batches/{id}/rollback (rollback) · GET /api/me/work (work)
 - **DossierController**: GET /api/dossiers (table) · POST /api/dossiers/search (search) · POST /api/dossiers/external-ids (externalIds) · POST /api/dossiers/facets (facets) · POST /api/dossiers/stats (stats) · PUT /api/dossiers/{dossierId}/values/{fieldId} (updateValue) · PUT /api/dossiers/{dossierId}/flags (setFlags) · DELETE /api/dossiers/{dossierId}/flags (resetFlags) · POST /api/dossiers/export (export) · GET /api/dossiers/{dossierId}/workers/{team} (workers) · POST /api/dossiers/{dossierId}/workers/{team} (join) · DELETE /api/dossiers/{dossierId}/workers/{team} (leave) · GET /api/dossiers/{dossierId}/timeline (timeline)
-- **FlagController**: GET /api/flags (list) · POST /api/flags (create)
+- **FlagController**: GET /api/flags (list) · POST /api/flags (create) · POST /api/flags/recompute (recompute)
 - **ImportController**: POST /api/imports (importFile) · GET /api/imports (history)
 - **PreferenceController**: GET /api/me/preferences/{key} (get) · PUT /api/me/preferences/{key} (save)
 - **SecTeamController**: GET /api/sec/pilotes (pilotes) · POST /api/sec/pilotes (createPilote) · PUT /api/sec/pilotes/{id} (updatePilote) · DELETE /api/sec/pilotes/{id} (deletePilote) · POST /api/sec/dispatch/summary (summary) · POST /api/sec/dispatch (dispatch) · POST /api/sec/dispatch/assign (assign) · POST /api/sec/dispatch/transfer (transfer) · POST /api/sec/dispatch/unassign (unassign)
@@ -59,7 +59,7 @@ MykyntusRoad/
           mapper/ (1 files omitted)
           repository/ (15 files omitted)
           security/ (3 files omitted)
-          service/ (21 files omitted)
+          service/ (22 files omitted)
           util/ (1 files omitted)
           MykyntusApplication.java
         resources/ (1 files omitted)
@@ -469,6 +469,7 @@ public class DossierController {
 public class FlagController {
 
     private final FlagService flagService;
+    private final FlagRecomputeService recomputeService;
 
     @GetMapping
     public List<FlagResponse> list() { … }
@@ -476,6 +477,9 @@ public class FlagController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public FlagResponse create(@Valid @RequestBody FlagCreateRequest request, @AuthenticationPrincipal Jwt jwt) { … }
+
+    @PostMapping("/recompute")
+    public Map<String, Integer> recompute(@AuthenticationPrincipal Jwt jwt) { … }
 }
 ```
 
@@ -776,6 +780,7 @@ import type { Flag, FlagColor } from "../types";
 
 export const flagService = {
   list: () => api.get<Flag[]>("/api/flags"),
+  recompute: () => api.post<{ checked: number; changed: number }>("/api/flags/recompute"),
   create: (payload: { code: string; label: string; color: FlagColor }) => api.post<Flag>("/api/flags", payload),
 };
 ```
@@ -1375,4 +1380,4 @@ export interface PilotWork {
 }
 ```
 ## Not included
-- omitted (budget): 325 files — see `[omitted]` in Structure
+- omitted (budget): 326 files — see `[omitted]` in Structure
