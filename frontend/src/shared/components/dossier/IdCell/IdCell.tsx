@@ -116,7 +116,7 @@ export function IdCell({ row, onOpen, flags }: IdCellProps) {
           "grid size-6 shrink-0 place-items-center rounded-md transition-all duration-150",
           copied
             ? "bg-emerald-50 text-emerald-600 opacity-100 ring-1 ring-emerald-200"
-            : "text-slate-400 opacity-0 group-hover/row:opacity-100 hover:bg-brand-50 hover:text-brand-700 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
+            : "text-slate-400 ring-1 ring-slate-200 hover:bg-brand-50 hover:text-brand-700 hover:ring-brand-200",
         )}
       >
         {copied ? <Check className="size-3.5 animate-pop" strokeWidth={3} /> : <Copy className="size-3.5" />}

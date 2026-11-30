@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { FLAGS_RECOMPUTED_EVENT } from "../../flag/FlagLegend/FlagLegend";
 import { Copy, CopyCheck, FilterX, X } from "lucide-react";
 import { copyText } from "../../../utils/clipboard";
 import { Checkbox1 } from "../../checkbox/Checkbox1/Checkbox1";
@@ -70,6 +71,12 @@ export function DossierGridPanel({
   // selected dossiers (kept across pages): id -> ID Externe
   const [selected, setSelected] = useState<Map<number, string>>(() => new Map());
   const [copying, setCopying] = useState(false);
+  // flags recomputed on the server: reload the rows
+  const { reload } = grid;
+  useEffect(() => {
+    window.addEventListener(FLAGS_RECOMPUTED_EVENT, reload);
+    return () => window.removeEventListener(FLAGS_RECOMPUTED_EVENT, reload);
+  }, [reload]);
   const pageRows = useMemo(() => rows?.content ?? [], [rows]);
   const pageSelected = pageRows.filter((r) => selected.has(r.id)).length;
   const allPage = pageRows.length > 0 && pageSelected === pageRows.length;

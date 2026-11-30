@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, Flag as FlagIcon, Hand, RotateCcw } from "lucide-react";
+import { BookOpen, Flag as FlagIcon, Hand, RefreshCw, RotateCcw } from "lucide-react";
+import { useAuth } from "../../../context/AuthContext";
+import { flagService } from "../../../services/flagService";
+import { Button1 } from "../../button/Button1/Button1";
+import { useToast } from "../../toast/ToastProvider/ToastProvider";
 import { useFlags } from "../../../hooks/useFlags";
 import { cn } from "../../../utils/cn";
 import { IconButton } from "../../button/IconButton/IconButton";
@@ -64,6 +68,41 @@ export function FlagLegendTable({ compact }: { compact?: boolean }) {
   );
 }
 
+/** Event sent once the flags of every dossier were recomputed: the tables reload. */
+export const FLAGS_RECOMPUTED_EVENT = "kynpilote:flags-recomputed";
+
+/** Admins: check every existing dossier again on the server and update its automatic flags. */
+function RecomputeFlags() {
+  const { user } = useAuth();
+  const toast = useToast();
+  const [running, setRunning] = useState(false);
+  if (user?.role !== "ADMIN" && user?.role !== "ADMIN_SECURISATION") return null;
+
+  async function run() {
+    setRunning(true);
+    try {
+      const res = await flagService.recompute();
+      toast.success("Drapeaux mis à jour", `${res.checked} dossier(s) vérifié(s) · ${res.changed} modifié(s)`);
+      window.dispatchEvent(new Event(FLAGS_RECOMPUTED_EVENT));
+    } catch (e) {
+      toast.error("Mise à jour impossible", e instanceof Error ? e.message : undefined);
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-3 border-t border-slate-100 px-4 py-3">
+      <p className="flex-1 text-[11.5px] text-slate-500">
+        Revérifie tous les dossiers existants et met à jour leurs drapeaux automatiques (les drapeaux modifiés à la main sont gardés).
+      </p>
+      <Button1 size="sm" leftIcon={<RefreshCw className={cn(running && "animate-spin")} />} onClick={run} loading={running}>
+        Recalculer tout
+      </Button1>
+    </div>
+  );
+}
+
 /** Button opening the legend (top bar, flag bar). */
 export function FlagLegendButton({ variant = "icon" }: { variant?: "icon" | "chip" }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -94,6 +133,7 @@ export function FlagLegendButton({ variant = "icon" }: { variant?: "icon" | "chi
         <div className="scroll-thin max-h-[70vh] overflow-y-auto">
           <FlagLegendTable />
         </div>
+        <RecomputeFlags />
       </Popover>
     </>
   );

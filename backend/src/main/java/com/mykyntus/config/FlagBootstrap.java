@@ -1,7 +1,7 @@
 package com.mykyntus.config;
 
-import com.mykyntus.entity.Dossier;
 import com.mykyntus.repository.DossierRepository;
+import com.mykyntus.service.FlagRecomputeService;
 import com.mykyntus.service.FlagService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,7 +10,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 
@@ -25,11 +24,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class FlagBootstrap implements ApplicationRunner {
 
-    private static final int CHUNK = 500;
-
     private final FlagService flagService;
     private final DossierRepository dossierRepository;
-    private final TransactionTemplate transactionTemplate;
+    private final FlagRecomputeService recomputeService;
     private final JdbcTemplate jdbc;
 
     private static final String VERSION_KEY = "flag_rules_version";
@@ -41,16 +38,9 @@ public class FlagBootstrap implements ApplicationRunner {
         List<String> stored = jdbc.queryForList("SELECT setting_value FROM app_setting WHERE setting_key = ?", String.class, VERSION_KEY);
         boolean rulesChanged = stored.isEmpty() || !FlagService.RULES_VERSION.equals(stored.getFirst());
         List<Long> ids = rulesChanged ? dossierRepository.findIdsWithAutomaticFlags() : dossierRepository.findIdsWithoutFlags();
-        for (int i = 0; i < ids.size(); i += CHUNK) {
-            List<Long> chunk = ids.subList(i, Math.min(i + CHUNK, ids.size()));
-            transactionTemplate.executeWithoutResult(status -> {
-                for (Dossier d : dossierRepository.findWithRawData(chunk)) {
-                    flagService.applyAutomatic(d);
-                }
-            });
-        }
+        int[] result = recomputeService.recompute(ids);
         if (!ids.isEmpty()) {
-            log.info("Flags computed for {} existing dossiers{}", ids.size(), rulesChanged ? " (new detection rules)" : "");
+            log.info("Flags checked for {} existing dossiers, {} changed{}", result[0], result[1], rulesChanged ? " (new detection rules)" : "");
         }
         if (rulesChanged) {
             if (stored.isEmpty()) {
