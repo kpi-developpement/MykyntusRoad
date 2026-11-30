@@ -49,6 +49,9 @@ public class DossierValueService {
         if (!user.role().canEdit(section)) {
             throw ApiException.forbidden("Vous ne pouvez pas modifier la section " + section.getLabel());
         }
+        if (user.role() == Role.PILOTE_J && DossierProgressService.CELLULE_PLANI.equals(field.getCode())) {
+            throw ApiException.forbidden("« " + field.getLabel() + " » est en lecture seule pour les pilotes J");
+        }
         workerService.requireWorking(dossier, user);
         if (!field.isActive()) {
             throw ApiException.badRequest("Ce champ est désactivé");

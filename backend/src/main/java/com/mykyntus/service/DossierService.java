@@ -76,6 +76,17 @@ public class DossierService {
                 names(rows));
     }
 
+    /** Max number of ID Externe returned by a bulk copy. */
+    public static final int MAX_COPY = 20_000;
+
+    /** Distinct ID Externe of every dossier matching the criteria (filters / search / date), in the table order. */
+    @Transactional(readOnly = true)
+    public List<String> externalIds(DossierSearchRequest request) {
+        validateKeys(request);
+        return searchRepository.externalIds(request, MAX_COPY).stream()
+                .filter(Objects::nonNull).distinct().toList();
+    }
+
     /** Distinct values of one column, for the column filter. */
     @Transactional(readOnly = true)
     public FacetResponse facets(FacetRequest request) {

@@ -116,7 +116,7 @@ export function idColumn(onOpen?: (row: DossierRow) => void, flags?: FlagColumnO
   return {
     key: "idExterne",
     label: flags ? "ID Externe · drapeaux" : "Ordre de travail : ID Externe",
-    width: flags ? 318 : 214,
+    width: flags ? 344 : 240,
     pinned: true,
     sortable: true,
     filterable: true,

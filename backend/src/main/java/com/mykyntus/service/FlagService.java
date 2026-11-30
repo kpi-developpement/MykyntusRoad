@@ -36,7 +36,6 @@ public class FlagService {
 
     private static final String SEPARATOR = "|";
     private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Z0-9&+\\-_]{1,12}$");
-    private static final Set<String> TRUE_VALUES = Set.of("vrai", "true", "oui", "yes", "1", "x", "o", "y");
 
     /** The 11 predefined flags, in display order. */
     static final List<FlagDefinition> BUILTIN = List.of(
@@ -181,11 +180,19 @@ public class FlagService {
 
     // ------------------------------------------------------------------ detection
 
-    /** Columns read by the automatic detection (normalized header, without "Ordre de travail:"). */
-    private static final String TYPE = "type de commande";
-    private static final String SCORE = "score client";
-    private static final String MOTIF = "motif de securisation";
-    private static final String GEM = "garde en main";
+    /**
+     * Version of the detection rules. Bump it when the rules change: at startup every dossier whose flags
+     * were not changed by hand is recomputed with the new rules (see FlagBootstrap).
+     */
+    public static final String RULES_VERSION = "2";
+
+    private enum FlagColumn { TYPE, SCORE, MOTIF, GEM, OTHER }
+
+    /** Values meaning "nothing" in a text column (a "-" in Motif de sécurisation is not a sécurisation). */
+    private static final Set<String> EMPTY_VALUES = Set.of("-", "--", "/", ".", "0", "na", "n/a", "n.a", "nan", "null",
+            "aucun", "aucune", "neant", "vide", "sans", "non", "faux", "false", "#n/a", "none");
+
+    private static final Set<String> GEM_TRUE = Set.of("vrai", "true", "oui", "yes", "1", "1.0", "1,0", "x", "o", "y", "v");
 
     /**
      * Predefined flags detected from the dossier data. A column may come from any imported file
@@ -196,16 +203,21 @@ public class FlagService {
         StringBuilder score = new StringBuilder();
         StringBuilder motif = new StringBuilder();
         boolean gem = false;
+        boolean motifFilled = false;
         for (Map.Entry<String, String> e : raw.entrySet()) {
             String value = e.getValue();
             if (value == null || value.isBlank()) {
                 continue;
             }
+            String text = clean(value);
             switch (column(e.getKey())) {
-                case TYPE -> type.append(' ').append(TextUtils.normalize(value)).append(" |");
-                case SCORE -> score.append(' ').append(TextUtils.normalize(value)).append(" |");
-                case MOTIF -> motif.append(' ').append(TextUtils.normalize(value)).append(" |");
-                case GEM -> gem |= TRUE_VALUES.contains(TextUtils.normalize(value));
+                case TYPE -> type.append(' ').append(text).append(" |");
+                case SCORE -> score.append(' ').append(text).append(" |");
+                case MOTIF -> {
+                    motif.append(' ').append(text).append(" |");
+                    motifFilled |= !EMPTY_VALUES.contains(TextUtils.normalize(value));
+                }
+                case GEM -> gem |= GEM_TRUE.contains(TextUtils.normalize(value).replaceAll("[\\s.!]+$", ""));
                 default -> {
                     // not a flag column
                 }
@@ -220,26 +232,46 @@ public class FlagService {
         if (word(all, "p1")) flags.add("P1");
         if (word(all, "p2")) flags.add("P2");
         if (contains(t + m, "migration") || word(t + m, "mig")) flags.add("MIG");
-        if (contains(m, "hauteur") || contains(m, "nacelle") || word(m, "th")
-                || contains(t, "hauteur") || word(t, "th") || word(s, "th")) flags.add("TH");
-        if (!m.isBlank() || contains(t, "securis") || word(s, "secu")) flags.add("SECU");
+        if (contains(m + t, "hauteur") || contains(m + t, "nacelle") || word(all, "th")) flags.add("TH");
+        if (motifFilled || contains(t, "securis") || word(s, "secu") || contains(s, "securis")) flags.add("SECU");
         if (word(all, "gre")) flags.add("GRE");
-        if (rank(m, 1) || word(m, "r1") || rank(t, 1) || word(s, "r1")) flags.add("R1");
-        if (rank(m, 2) || word(m, "r2") || rank(t, 2) || word(s, "r2")) flags.add("R2");
-        if (rank(m, 3) || contains(m, "r3&+") || word(m, "r3") || rank(t, 3) || word(s, "r3")) flags.add("R3&+");
-        if (Pattern.compile("rappel ti(?![a-z0-9])").matcher(all).find() || word(all, "rti")) flags.add("RTI");
+        if (rank(m + t, 1) || word(m + s, "r1")) flags.add("R1");
+        if (rank(m + t, 2) || word(m + s, "r2")) flags.add("R2");
+        if (rank(m + t, 3) || rank3Plus(all) || word(m + s, "r3")) flags.add("R3&+");
+        if (Pattern.compile("rappel ?ti(?![a-z0-9])").matcher(all).find() || word(all, "rti")) flags.add("RTI");
         if (gem) flags.add("GEM");
         return flags;
     }
 
-    /** "S1::Ordre de travail: Score client" -> "score client". */
-    private static String column(String key) {
+    /** Lowercase, no accents, separators ("_", "-", "/", ";"...) turned into spaces. "&" and "+" are kept (R3&+). */
+    private static String clean(String value) {
+        return TextUtils.normalize(value).replaceAll("[^a-z0-9&+ ]", " ").replaceAll("\\s+", " ").trim();
+    }
+
+    /**
+     * Column of the flag detection, whatever the formatting of the header:
+     * "S1::Ordre de travail: Score client", "SCORE_CLIENT", "Motif sécurisation", "Gardé en main ?"...
+     */
+    private static FlagColumn column(String key) {
         int sep = key.indexOf("::");
-        String header = TextUtils.normalize(sep >= 0 ? key.substring(sep + 2) : key);
+        String header = clean(sep >= 0 ? key.substring(sep + 2) : key);
         if (header.startsWith("ordre de travail")) {
-            header = header.substring("ordre de travail".length()).replaceFirst("^\\s*:\\s*", "");
+            header = header.substring("ordre de travail".length()).trim();
         }
-        return header.trim();
+        String compact = header.replace(" ", "");
+        if (compact.contains("typedecommande") || compact.equals("typecommande") || compact.endsWith("typecommande")) {
+            return FlagColumn.TYPE;
+        }
+        if (compact.contains("scoreclient")) {
+            return FlagColumn.SCORE;
+        }
+        if (compact.contains("motif") && compact.contains("secu")) {
+            return FlagColumn.MOTIF;
+        }
+        if (compact.contains("gardeenmain") || compact.contains("gardemain")) {
+            return FlagColumn.GEM;
+        }
+        return FlagColumn.OTHER;
     }
 
     private static boolean contains(String text, String part) {
@@ -251,9 +283,15 @@ public class FlagService {
         return Pattern.compile("(?<![a-z0-9])" + Pattern.quote(w) + "(?![a-z0-9])").matcher(text).find();
     }
 
+    /** "r3&+", "r3 &+", "r3+" or "rang 3 et +". */
+    private static boolean rank3Plus(String text) {
+        return Pattern.compile("(?<![a-z0-9])r ?3 ?(&|et)? ?\\+").matcher(text).find()
+                || Pattern.compile("rang ?3 ?(&|et) ?\\+").matcher(text).find();
+    }
+
     /** "rang 1" (also "rang1"), not "rang 10". */
     private static boolean rank(String text, int n) {
-        return Pattern.compile("rang ?" + n + "(?![0-9])").matcher(text).find();
+        return Pattern.compile("(?<![a-z0-9])rang ?" + n + "(?![0-9])").matcher(text).find();
     }
 
     // ------------------------------------------------------------------ storage

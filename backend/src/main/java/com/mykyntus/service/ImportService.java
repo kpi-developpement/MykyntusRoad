@@ -117,16 +117,21 @@ public class ImportService {
         List<String> warnings = new ArrayList<>(sheet.warnings());
         List<String> newColumns = registerColumns(headers, source);
 
+        // rows matched by identifier whatever its case / stray spaces: a re-injected (updated) file
+        // updates the dossiers already known instead of creating new ones
         Map<String, ParsedSheet.ParsedRow> rowsById = new LinkedHashMap<>();
+        Map<String, String> idByKey = new HashMap<>();
         int skipped = 0;
         for (ParsedSheet.ParsedRow row : sheet.rows()) {
-            String id = TextUtils.trimToNull(row.idExterne());
+            String id = TextUtils.cleanId(row.idExterne());
             if (id == null) {
                 skipped++;
                 warnings.add("Ligne " + row.lineNumber() + " ignorée : identifiant vide");
                 continue;
             }
-            if (rowsById.put(id, row) != null) {
+            String key = TextUtils.idKey(id);
+            idByKey.putIfAbsent(key, id);
+            if (rowsById.put(key, row) != null) {
                 warnings.add("Identifiant en double dans le fichier : " + id + " (dernière ligne conservée)");
             }
         }
@@ -145,16 +150,18 @@ public class ImportService {
 
         for (int i = 0; i < ids.size(); i += CHUNK_SIZE) {
             List<String> chunk = ids.subList(i, Math.min(i + CHUNK_SIZE, ids.size()));
-            Map<String, Dossier> existing = dossierRepository.findByIdExterneIn(chunk).stream()
-                    .collect(Collectors.toMap(Dossier::getIdExterne, Function.identity()));
+            Map<String, Dossier> existing = dossierRepository.findByIdExterneUpperIn(chunk).stream()
+                    .sorted(Comparator.comparing(Dossier::getId))
+                    .collect(Collectors.toMap(d -> TextUtils.idKey(d.getIdExterne()), Function.identity(), (a, b) -> a));
 
             List<Dossier> toSave = new ArrayList<>(chunk.size());
             List<Change> changes = new ArrayList<>(chunk.size());
             List<ImportRow> importRows = new ArrayList<>(chunk.size());
-            for (String id : chunk) {
-                ParsedSheet.ParsedRow row = rowsById.get(id);
+            for (String key : chunk) {
+                ParsedSheet.ParsedRow row = rowsById.get(key);
+                String id = idByKey.get(key);
                 LocalDate date = forcedDate != null ? forcedDate : row.date();
-                Dossier dossier = existing.get(id);
+                Dossier dossier = existing.get(key);
                 boolean isNew = dossier == null;
                 LocalDate previousDate = null;
                 if (isNew) {

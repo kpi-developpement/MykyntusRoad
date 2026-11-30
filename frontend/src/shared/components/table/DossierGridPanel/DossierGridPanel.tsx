@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { FilterX } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Copy, CopyCheck, FilterX, X } from "lucide-react";
+import { copyText } from "../../../utils/clipboard";
+import { Checkbox1 } from "../../checkbox/Checkbox1/Checkbox1";
 import { dossierService } from "../../../services/dossierService";
 import { useToast } from "../../toast/ToastProvider/ToastProvider";
 import type { DossierGrid } from "../../../hooks/useDossierGrid";
@@ -65,6 +67,81 @@ export function DossierGridPanel({
   const filtered = grid.criteria.filters.length > 0 || !!grid.criteria.search;
   const toast = useToast();
   const [exporting, setExporting] = useState(false);
+  // selected dossiers (kept across pages): id -> ID Externe
+  const [selected, setSelected] = useState<Map<number, string>>(() => new Map());
+  const [copying, setCopying] = useState(false);
+  const pageRows = useMemo(() => rows?.content ?? [], [rows]);
+  const pageSelected = pageRows.filter((r) => selected.has(r.id)).length;
+  const allPage = pageRows.length > 0 && pageSelected === pageRows.length;
+
+  function toggleRow(row: DossierRow) {
+    setSelected((prev) => {
+      const next = new Map(prev);
+      if (next.has(row.id)) next.delete(row.id);
+      else next.set(row.id, row.idExterne);
+      return next;
+    });
+  }
+
+  function togglePage() {
+    setSelected((prev) => {
+      const next = new Map(prev);
+      if (allPage) pageRows.forEach((r) => next.delete(r.id));
+      else pageRows.forEach((r) => next.set(r.id, r.idExterne));
+      return next;
+    });
+  }
+
+  async function copyIds(ids: string[], what: string) {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return;
+    if (await copyText(unique.join("\n"))) toast.success(`${unique.length} EPS copié(s)`, what);
+    else toast.error("Copie impossible", "Le navigateur a refusé l'accès au presse-papiers.");
+  }
+
+  async function copyAllFiltered() {
+    setCopying(true);
+    try {
+      const ids = await dossierService.externalIds(grid.criteria);
+      await copyIds(ids, filtered ? "Tous les dossiers filtrés (toutes les pages)" : "Tous les dossiers affichés (toutes les pages)");
+    } catch (e) {
+      toast.error("Copie impossible", e instanceof Error ? e.message : undefined);
+    } finally {
+      setCopying(false);
+    }
+  }
+
+  const selectColumn: GridColumn<DossierRow> = {
+    key: "__select",
+    label: "Sélection",
+    width: 44,
+    pinned: true,
+    bright: true,
+    header: (
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={allPage ? true : pageSelected > 0 ? "mixed" : false}
+        aria-label="Sélectionner les dossiers de la page"
+        onClick={togglePage}
+        className="group grid size-7 place-items-center rounded-md hover:bg-white/15"
+      >
+        <Checkbox1 checked={allPage} indeterminate={!allPage && pageSelected > 0} />
+      </button>
+    ),
+    render: (row) => (
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={selected.has(row.id)}
+        aria-label={`Sélectionner ${row.idExterne}`}
+        onClick={() => toggleRow(row)}
+        className="group grid size-7 place-items-center rounded-md hover:bg-brand-50"
+      >
+        <Checkbox1 checked={selected.has(row.id)} />
+      </button>
+    ),
+  };
 
   async function exportExcel() {
     const titles = new Map((groups ?? []).map((g) => [g.id, g.title]));
@@ -87,7 +164,41 @@ export function DossierGridPanel({
 
   return (
     <Surface as="section" className="overflow-hidden rounded-3xl">
-      <GridToolbar grid={grid} columns={arranged} groups={groups} prefs={prefs} onExport={exportExcel} exporting={exporting} />
+      <GridToolbar
+        grid={grid}
+        columns={arranged}
+        groups={groups}
+        prefs={prefs}
+        onExport={exportExcel}
+        exporting={exporting}
+        onCopyAll={copyAllFiltered}
+        copying={copying}
+        total={rows?.totalElements ?? 0}
+      />
+      {selected.size > 0 && (
+        <div className="mx-4 mb-3 flex animate-fade-in flex-wrap items-center gap-2 rounded-2xl bg-linear-to-r from-brand-950 to-brand-800 px-3 py-2 text-white shadow-soft">
+          <span className="grid size-7 place-items-center rounded-lg bg-white/10">
+            <CopyCheck className="size-4" />
+          </span>
+          <span className="text-sm font-semibold tabular-nums">
+            {selected.size} EPS sélectionné{selected.size > 1 ? "s" : ""}
+          </span>
+          <div className="ml-auto flex items-center gap-1.5">
+            <Button1 variant="secondary" size="sm" leftIcon={<Copy />} onClick={() => copyIds([...selected.values()], "Sélection")}>
+              Copier la sélection
+            </Button1>
+            <button
+              type="button"
+              onClick={() => setSelected(new Map())}
+              aria-label="Vider la sélection"
+              title="Vider la sélection"
+              className="grid size-8 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+      )}
       {banner}
       {progressSections.length > 0 && <ProgressFilter grid={grid} sections={progressSections} />}
       <FilterChips
@@ -115,7 +226,7 @@ export function DossierGridPanel({
       )}
       <div className="border-t border-slate-100">
         <DataGrid
-          columns={visible}
+          columns={[selectColumn, ...visible]}
           groups={groups}
           rows={rows?.content ?? []}
           rowKey={(r) => r.id}
@@ -132,6 +243,7 @@ export function DossierGridPanel({
           rowMuted={rowMuted}
           mutedTitle={mutedTitle}
           rowMine={rowMine}
+          rowSelected={(r) => selected.has(r.id)}
           empty={
             filtered ? (
               <EmptyState

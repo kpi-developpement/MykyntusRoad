@@ -17,6 +17,8 @@ export interface GridColumn<T> {
   /** Filter / sort key sent to the API ("date", "idExterne", "raw:...", "field:..."). */
   key: string;
   label: string;
+  /** Custom header content (replaces the label, e.g. a "select all" checkbox). */
+  header?: ReactNode;
   groupId?: string;
   width: number;
   /** Stays visible on the left while scrolling horizontally. */

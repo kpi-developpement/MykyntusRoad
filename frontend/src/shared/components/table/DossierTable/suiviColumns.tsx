@@ -35,6 +35,8 @@ interface SuiviColumnsOptions {
   canEditRow?: (row: DossierRow) => boolean;
   /** Column keys with an active filter / sort: kept even when they would be hidden. */
   activeKeys?: Set<string>;
+  /** Field codes shown read only for this user (e.g. Cellule plani for the J pilots). */
+  readOnlyCodes?: string[];
 }
 
 /** The 3 sécurisation files come last, after the work columns. */
@@ -71,6 +73,7 @@ export function buildSuiviColumns({
   pilots = [],
   canEditRow,
   activeKeys,
+  readOnlyCodes = [],
 }: SuiviColumnsOptions): GridColumn<DossierRow>[] {
   const columns: GridColumn<DossierRow>[] = [dateColumn(), idColumn(onOpen, flags), delayColumn()];
   for (const p of pilots) columns.push(pilotsColumn(p));
@@ -114,7 +117,13 @@ export function buildSuiviColumns({
             <ValuePicker
               field={field}
               value={row.values[field.id]}
-              editable={full && !field.auto && editableSections.includes(section) && (canEditRow?.(row) ?? true)}
+              editable={
+                full &&
+                !field.auto &&
+                !readOnlyCodes.includes(field.code) &&
+                editableSections.includes(section) &&
+                (canEditRow?.(row) ?? true)
+              }
               onSave={(value) => onSave(row.id, field.id, value)}
             />
           ),

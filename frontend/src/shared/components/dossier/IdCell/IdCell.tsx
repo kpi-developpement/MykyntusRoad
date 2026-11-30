@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PanelRightOpen, ShieldAlert } from "lucide-react";
+import { Check, Copy, PanelRightOpen, ShieldAlert } from "lucide-react";
 import { DELAY_LABELS, SECU_ALERT_LABELS, type DossierRow } from "../../../types";
 import { cn } from "../../../utils/cn";
+import { copyText } from "../../../utils/clipboard";
 import { DELAY_TONE } from "../../../utils/delayTone";
 import { FlagCell, type FlagCellActions } from "../../flag/FlagCell/FlagCell";
 import { Popover } from "../../popover/Popover/Popover";
@@ -26,6 +27,8 @@ interface IdCellProps {
 export function IdCell({ row, onOpen, flags }: IdCellProps) {
   const [holding, setHolding] = useState(false);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -38,6 +41,7 @@ export function IdCell({ row, onOpen, flags }: IdCellProps) {
     () => () => {
       if (holdTimer.current) clearTimeout(holdTimer.current);
       if (closeTimer.current) clearTimeout(closeTimer.current);
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
     },
     [],
   );
@@ -64,6 +68,14 @@ export function IdCell({ row, onOpen, flags }: IdCellProps) {
     setHolding(false);
     setAnchor(null);
     onOpen?.(row);
+  }
+
+  async function copy(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (!(await copyText(row.idExterne))) return;
+    setCopied(true);
+    if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    copiedTimer.current = setTimeout(() => setCopied(false), 1400);
   }
 
   // orange: J+1 morning and not closed, red: after J+1 12:00
@@ -94,6 +106,20 @@ export function IdCell({ row, onOpen, flags }: IdCellProps) {
             <PanelRightOpen className="size-3.5 opacity-0 transition-opacity group-hover/id:opacity-100" />
           )}
         </span>
+      </button>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={copied ? "EPS copié" : `Copier ${row.idExterne}`}
+        title={copied ? "Copié !" : "Copier l'EPS"}
+        className={cn(
+          "grid size-6 shrink-0 place-items-center rounded-md transition-all duration-150",
+          copied
+            ? "bg-emerald-50 text-emerald-600 opacity-100 ring-1 ring-emerald-200"
+            : "text-slate-400 opacity-0 group-hover/row:opacity-100 hover:bg-brand-50 hover:text-brand-700 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
+        )}
+      >
+        {copied ? <Check className="size-3.5 animate-pop" strokeWidth={3} /> : <Copy className="size-3.5" />}
       </button>
       {alert && (
         <span

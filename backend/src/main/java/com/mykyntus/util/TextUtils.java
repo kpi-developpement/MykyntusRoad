@@ -23,6 +23,26 @@ public final class TextUtils {
         return s.isEmpty() ? "field" : s;
     }
 
+    /**
+     * Dossier identifier as written in a file, cleaned: non-breaking / zero-width spaces and spaces removed,
+     * a leading apostrophe (text forced in Excel) dropped. Null when empty.
+     */
+    public static String cleanId(String value) {
+        if (value == null) {
+            return null;
+        }
+        String s = value.replaceAll("[\\u00A0\\u2007\\u202F\\u200B\\u200C\\u200D\\uFEFF\\s]+", "");
+        if (s.startsWith("'")) {
+            s = s.substring(1);
+        }
+        return s.isEmpty() ? null : s;
+    }
+
+    /** Key used to match a dossier identifier whatever its case. */
+    public static String idKey(String id) {
+        return id.toUpperCase(Locale.ROOT);
+    }
+
     public static String trimToNull(String value) {
         if (value == null) {
             return null;

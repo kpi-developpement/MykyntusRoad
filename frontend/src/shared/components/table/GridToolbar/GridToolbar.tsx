@@ -1,6 +1,6 @@
 "use client";
 
-import { AlignJustify, FileDown, FilterX, RefreshCw, StretchHorizontal } from "lucide-react";
+import { AlignJustify, ClipboardCopy, FileDown, FilterX, RefreshCw, StretchHorizontal } from "lucide-react";
 import type { DossierGrid } from "../../../hooks/useDossierGrid";
 import type { GridPreferencesApi } from "../../../hooks/useGridPreferences";
 import type { DossierRow } from "../../../types";
@@ -19,9 +19,13 @@ interface GridToolbarProps {
   prefs: GridPreferencesApi;
   onExport?: () => void;
   exporting?: boolean;
+  /** Copies the ID Externe of every matching dossier (all pages). */
+  onCopyAll?: () => void;
+  copying?: boolean;
+  total?: number;
 }
 
-export function GridToolbar({ grid, columns, groups, prefs, onExport, exporting }: GridToolbarProps) {
+export function GridToolbar({ grid, columns, groups, prefs, onExport, exporting, onCopyAll, copying, total = 0 }: GridToolbarProps) {
   const filterCount = grid.criteria.filters.length + (grid.criteria.search ? 1 : 0);
   const compact = prefs.density === "compact";
 
@@ -58,6 +62,16 @@ export function GridToolbar({ grid, columns, groups, prefs, onExport, exporting 
         >
           {compact ? <StretchHorizontal /> : <AlignJustify />}
         </IconButton>
+        {onCopyAll && (
+          <IconButton
+            variant="secondary"
+            label={`Copier les ${total} EPS ${filterCount > 0 ? "filtrés" : "affichés"} (toutes les pages)`}
+            onClick={onCopyAll}
+            disabled={copying || total === 0}
+          >
+            <ClipboardCopy className={cn(copying && "animate-pulse")} />
+          </IconButton>
+        )}
         {onExport && (
           <IconButton variant="secondary" label="Exporter en Excel (colonnes affichées, drapeaux inclus)" onClick={onExport} disabled={exporting}>
             <FileDown className={cn(exporting && "animate-bounce")} />

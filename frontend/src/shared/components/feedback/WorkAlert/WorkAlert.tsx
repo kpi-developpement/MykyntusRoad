@@ -54,7 +54,7 @@ export function WorkAlert() {
       if (w.fresh > lastFresh.current) {
         setHidden(false);
         if (document.hidden && permission === "granted") {
-          new Notification("MyKyntus · nouvelle mission", { body: `${w.fresh} dossier(s) vous ont été attribués.`, tag: "mykyntus-work" });
+          new Notification("KynPilote · nouvelle mission", { body: `${w.fresh} dossier(s) vous ont été attribués.`, tag: "mykyntus-work" });
         }
       }
       lastFresh.current = w.fresh;

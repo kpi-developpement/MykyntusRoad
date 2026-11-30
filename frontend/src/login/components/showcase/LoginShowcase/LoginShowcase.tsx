@@ -41,7 +41,7 @@ export function LoginShowcase() {
       <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="relative flex items-center gap-3">
         <BrandMark variant="light" />
         <div>
-          <p className="font-display text-lg font-semibold tracking-tight">MyKyntus</p>
+          <p className="font-display text-lg font-semibold tracking-tight">KynPilote</p>
           <p className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.2em] text-sky-300/85 uppercase">
             <LiveDot tone="neon" className="size-1.5" /> Système en ligne
           </p>
@@ -117,7 +117,7 @@ export function LoginShowcase() {
         </motion.div>
       </div>
 
-      <p className="relative font-mono text-[10px] tracking-[0.2em] text-brand-300 uppercase">© MyKyntus · J-1 / J / J+1</p>
+      <p className="relative font-mono text-[10px] tracking-[0.2em] text-brand-300 uppercase">© KynPilote · J-1 / J / J+1</p>
     </div>
   );
 }

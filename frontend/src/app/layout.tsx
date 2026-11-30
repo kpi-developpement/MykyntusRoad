@@ -8,7 +8,7 @@ const display = Space_Grotesk({ variable: "--font-space", subsets: ["latin"], di
 const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "MyKyntus",
+  title: "KynPilote",
   description: "Suivi des dossiers - import et pilotage J-1 / J / J+1",
 };
 

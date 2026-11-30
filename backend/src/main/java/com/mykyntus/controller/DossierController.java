@@ -53,6 +53,12 @@ public class DossierController {
         return dossierService.search(request);
     }
 
+    /** ID Externe of every matching dossier (copy of a filtered list in one click). */
+    @PostMapping("/external-ids")
+    public List<String> externalIds(@RequestBody DossierSearchRequest request) {
+        return dossierService.externalIds(request);
+    }
+
     /** Distinct values (with counts) of one column, used by the column filters. */
     @PostMapping("/facets")
     public FacetResponse facets(@Valid @RequestBody FacetRequest request) {

@@ -107,7 +107,9 @@ class TeamWorkflowIntegrationTest {
         assertThat(taken.lead()).isEqualTo("a.guengombe");
         // closed while "Planifié"
         assertThatThrownBy(() -> valueService.updateValue(id, mail.id(), "Oui", agent)).isInstanceOf(ApiException.class);
-        assertThat(valueService.updateValue(id, plani.id(), "Ouvert", agent).open()).isTrue();
+        // Cellule plani is read only for the J pilots: only the admin opens it
+        assertThatThrownBy(() -> valueService.updateValue(id, plani.id(), "Ouvert", agent)).isInstanceOf(ApiException.class);
+        assertThat(valueService.updateValue(id, plani.id(), "Ouvert", admin).open()).isTrue();
         assertThat(row("EPS-TW-0001").planification()).isTrue();
         valueService.updateValue(id, mail.id(), "Oui", agent);
         valueService.updateValue(id, objet.id(), "Relance RDV", agent);
@@ -146,13 +148,13 @@ class TeamWorkflowIntegrationTest {
         assertThat(timeline.mails()).anyMatch(m -> m.label().equals("Mail") && "Non".equals(m.value())
                 && "Relance RDV".equals(m.objet()) && m.section() == FieldSection.J_MINUS_1);
         assertThat(timeline.events()).anyMatch(e -> e.type() == EventType.JOINED && "Pilote J".equals(e.actor()));
-        // sécurisation lead (dispatch), then the J lead and the pilot who joined him
+        // sécurisation lead (dispatch), then the J lead and the pilot who joined him, then the admin (Cellule plani)
         assertThat(timeline.contributors()).extracting(DossierTimelineResponse.Contributor::username)
-                .containsExactly("pilote.secu", "a.guengombe", "pilote.j");
+                .containsExactly("pilote.secu", "a.guengombe", "pilote.j", "admin");
         DossierTimelineResponse.Contributor lead = timeline.contributors().get(1);
         assertThat(lead.lead()).isTrue();
         assertThat(lead.team()).isEqualTo("J");
-        assertThat(lead.actions()).isEqualTo(3);
+        assertThat(lead.actions()).isEqualTo(2);
         assertThat(timeline.edits()).isEqualTo(1);
 
         // the lead leaves: the other pilot takes over

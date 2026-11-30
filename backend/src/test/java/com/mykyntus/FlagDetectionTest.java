@@ -67,6 +67,28 @@ class FlagDetectionTest {
     }
 
     @Test
+    void headersWhateverTheirFormatting() {
+        assertThat(detect("SCORE_CLIENT", "P1")).containsExactly("P1");
+        assertThat(detect("S2::Type commande", "Migration")).containsExactly("MIG");
+        assertThat(detect("Motif sécurisation", "Rang 2")).containsExactly("SECU", "R2");
+        assertThat(detect("Gardé en main ?", "VRAI")).containsExactly("GEM");
+        assertThat(detect("Ordre de travail : Gardé en Main", "true")).containsExactly("GEM");
+    }
+
+    @Test
+    void separatorsAndPlaceholders() {
+        assertThat(detect(TYPE, "RACC_P1/TH")).containsExactly("P1", "TH");
+        assertThat(detect(SCORE, "R3&+")).containsExactly("R3&+");
+        assertThat(detect(SCORE, "R3+")).containsExactly("R3&+");
+        assertThat(detect(TYPE, "Rang 3 et +")).containsExactly("R3&+");
+        assertThat(detect(SCORE, "RappelTI")).containsExactly("RTI");
+        // a placeholder in Motif de sécurisation is not a sécurisation
+        assertThat(detect(MOTIF, "-")).isEmpty();
+        assertThat(detect(MOTIF, "N/A")).isEmpty();
+        assertThat(detect(TYPE, "Orange FTTH")).isEmpty();
+    }
+
+    @Test
     void displayOrderAndStorage() {
         List<String> flags = detect(SCORE, "R1 P2 P1", MOTIF, "nacelle", GEM, "true");
         assertThat(flags).containsExactly("P1", "P2", "TH", "SECU", "R1", "GEM");

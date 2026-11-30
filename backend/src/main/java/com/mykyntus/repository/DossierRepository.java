@@ -29,6 +29,14 @@ public interface DossierRepository extends JpaRepository<Dossier, Long> {
     @Query("select d.id from Dossier d where d.flags is null")
     List<Long> findIdsWithoutFlags();
 
+    /** Dossiers whose flags are still detected automatically (not changed by hand). */
+    @Query("select d.id from Dossier d where d.flagsManual is null or d.flagsManual = false order by d.id")
+    List<Long> findIdsWithAutomaticFlags();
+
+    /** ID Externe compared without case (a file may write "eps-..." for "EPS-..."). */
+    @Query("select d from Dossier d where upper(d.idExterne) in :ids")
+    List<Dossier> findByIdExterneUpperIn(@Param("ids") Collection<String> upperIds);
+
     @Query("select distinct d from Dossier d left join fetch d.rawData where d.id in :ids")
     List<Dossier> findWithRawData(@Param("ids") Collection<Long> ids);
 

@@ -888,6 +888,16 @@ public class DossierSearchRepository {
         return em.createQuery(cq).setMaxResults(max).getResultList();
     }
 
+    /** ID Externe of every matching dossier, in the table order (bulk copy). */
+    public List<String> externalIds(DossierSearchRequest request, int max) {
+        CriteriaBuilder cb = em.getCriteriaBuilder();
+        CriteriaQuery<String> cq = cb.createQuery(String.class);
+        Root<Dossier> d = cq.from(Dossier.class);
+        cq.select(d.get("idExterne")).where(predicates(cb, cq, d, request, null));
+        cq.orderBy(orders(cb, cq, d, request));
+        return em.createQuery(cq).setMaxResults(max).getResultList();
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static String escapeLike(String text) {

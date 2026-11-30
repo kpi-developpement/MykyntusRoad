@@ -1,4 +1,4 @@
-# MyKyntus
+# KynPilote
 
 Import de fichiers Excel (colonnes dynamiques) + suivi des dossiers J-1 / J / J+1.
 

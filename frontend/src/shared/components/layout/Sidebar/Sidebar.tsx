@@ -121,8 +121,8 @@ function SidebarPanel({ open, onNavigate }: { open: boolean; onNavigate?: () => 
       <div className={styles.brand}>
         <BrandMark />
         <div className={`${styles.brandText} ${styles.label}`} style={{ "--i": 0 } as React.CSSProperties}>
-          <div className={styles.brandName}>MyKyntus</div>
-          <div className={styles.brandSub}>Suivi des dossiers</div>
+          <div className={styles.brandName}>KynPilote</div>
+          <div className={styles.brandSub}>Pilotage J-1 · J · J+1</div>
         </div>
       </div>
 

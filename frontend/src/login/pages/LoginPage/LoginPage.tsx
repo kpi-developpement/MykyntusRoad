@@ -53,7 +53,7 @@ export function LoginPage() {
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <BrandMark />
             <div>
-              <p className="font-display text-lg font-semibold tracking-tight text-slate-900">MyKyntus</p>
+              <p className="font-display text-lg font-semibold tracking-tight text-slate-900">KynPilote</p>
               <p className="font-mono text-[10px] tracking-[0.18em] text-slate-500 uppercase">Suivi des dossiers</p>
             </div>
           </div>
@@ -125,7 +125,7 @@ export function LoginPage() {
             </form>
           </div>
 
-          <p className="mt-6 text-center font-mono text-[10px] tracking-[0.18em] text-slate-400 uppercase">MyKyntus · Suivi des dossiers J-1 / J / J+1</p>
+          <p className="mt-6 text-center font-mono text-[10px] tracking-[0.18em] text-slate-400 uppercase">KynPilote · Pilotage des dossiers J-1 / J / J+1</p>
         </motion.div>
       </div>
     </div>

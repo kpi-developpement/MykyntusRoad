@@ -51,6 +51,9 @@ export function ColumnHeader<T>({
       aria-sort={sortDir === "asc" ? "ascending" : sortDir === "desc" ? "descending" : undefined}
       className={cn("group/th h-11 px-2.5 text-left align-middle text-xs font-semibold whitespace-nowrap", className)}
     >
+      {column.header ? (
+        column.header
+      ) : (
       <div className="flex items-center gap-1">
         <button
           type="button"
@@ -93,6 +96,7 @@ export function ColumnHeader<T>({
           </button>
         )}
       </div>
+      )}
       {column.filterable && (
         <FilterPopover
           anchor={anchor}

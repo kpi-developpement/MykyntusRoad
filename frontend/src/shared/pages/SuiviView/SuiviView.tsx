@@ -19,6 +19,7 @@ import { dossierService } from "../../services/dossierService";
 import { useTeamPilotes } from "../../hooks/useTeamPilotes";
 import { teamService } from "../../services/teamService";
 import {
+  CELLULE_PLANI,
   MAIN_SECTIONS,
   SECTION_LABELS,
   joinableTeam,
@@ -77,6 +78,8 @@ const GRID_COLS: Record<number, string> = {
 /** Dossier follow-up screen, shared by the admins and the pilots (sections and rights differ). */
 const MAIN_ONLY: DataSource[] = ["MAIN"];
 const NO_FILTERS: ColumnFilter[] = [];
+/** Columns a J pilot sees but cannot change. */
+const READ_ONLY_FOR_PILOTE_J = [CELLULE_PLANI];
 const NO_TEAMS: { team: Team; dispatch?: boolean }[] = [];
 
 export function SuiviView({
@@ -234,8 +237,10 @@ export function SuiviView({
         pilots: pilotOptions,
         canEditRow: ownTeam ? isMine : undefined,
         activeKeys,
+        // Cellule plani is decided by the admin: read only for the J pilots
+        readOnlyCodes: role === "PILOTE_J" ? READ_ONLY_FOR_PILOTE_J : undefined,
       }),
-    [grid.data, sections, editable, rawSources, rawHidden, save, flagOptions, pilotOptions, ownTeam, isMine, activeKeys],
+    [grid.data, sections, editable, rawSources, rawHidden, save, flagOptions, pilotOptions, ownTeam, isMine, activeKeys, role],
   );
   const openCount = grid.data?.openCount ?? 0;
   const groups = useMemo(

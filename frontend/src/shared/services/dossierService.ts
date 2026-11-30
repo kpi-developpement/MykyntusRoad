@@ -29,6 +29,9 @@ export const dossierService = {
   join: (dossierId: number, team: Team) => api.post<DossierWorkers>(`/api/dossiers/${dossierId}/workers/${team}`),
   /** Stop working on the dossier. */
   leave: (dossierId: number, team: Team) => api.delete<DossierWorkers>(`/api/dossiers/${dossierId}/workers/${team}`),
+  /** ID Externe of every matching dossier (bulk copy, every page). */
+  externalIds: (criteria: DossierCriteria) =>
+    api.post<string[]>("/api/dossiers/external-ids", { ...toBody(criteria), page: 0 }),
   /** Excel export of every matching dossier (columns in the given order). */
   exportExcel: (criteria: DossierCriteria, columns: { key: string; label: string }[]) =>
     api.download("/api/dossiers/export", { criteria: { ...toBody(criteria), page: 0 }, columns }, "dossiers.xlsx"),

@@ -32,6 +32,8 @@ interface DataGridProps<T> {
   mutedTitle?: string;
   /** Rows highlighted (dossiers the connected pilot works on). */
   rowMine?: (row: T) => boolean;
+  /** Rows ticked in the selection column. */
+  rowSelected?: (row: T) => boolean;
 }
 
 const DEFAULT_SUBHEADER = "bg-brand-50 text-brand-950";
@@ -68,6 +70,7 @@ export function DataGrid<T>({
   rowMuted,
   mutedTitle = "Dossier non attribué à vous : lecture seule",
   rowMine,
+  rowSelected,
 }: DataGridProps<T>) {
   const [scrolledX, setScrolledX] = useState(false);
 
@@ -201,15 +204,18 @@ export function DataGrid<T>({
               : rows.map((row, i) => {
                   const muted = rowMuted?.(row) ?? false;
                   const mine = !muted && (rowMine?.(row) ?? false);
+                  const picked = rowSelected?.(row) ?? false;
                   return (
                   <tr
                     key={rowKey(row)}
                     title={muted ? mutedTitle : undefined}
+                    aria-selected={rowSelected ? picked : undefined}
                     className={cn(
                       "group/row",
                       i < ANIMATED_ROWS && "animate-row-in",
                       // the "bright" cells (ID, pilot) stay readable: that is where a pilot joins the dossier
                       muted && "[&>td]:bg-slate-50 [&>td:not([data-bright])>*]:opacity-55",
+                      picked && "[&>td]:bg-brand-50/80",
                     )}
                     style={i < ANIMATED_ROWS ? { animationDelay: `${i * 16}ms` } : undefined}
                   >

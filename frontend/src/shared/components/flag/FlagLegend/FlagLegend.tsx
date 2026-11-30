@@ -14,13 +14,13 @@ const RULES: Record<string, string> = {
   P2: "« P2 » dans Score client, Motif ou Type de commande",
   MIG: "« migration » ou « MIG » dans Type de commande ou Motif",
   TH: "hauteur, nacelle ou « TH » (Motif, Type, Score client)",
-  SECU: "Motif de sécurisation rempli, Type « sécuris… » ou Score « SECU »",
+  SECU: "Motif de sécurisation rempli (hors « - », « N/A »…), Type « sécuris… » ou Score « SECU »",
   GRE: "« GRE » dans Motif, Type de commande ou Score client",
   R1: "« rang 1 » ou « R1 »",
   R2: "« rang 2 » ou « R2 »",
-  "R3&+": "« rang 3 », « R3&+ » ou « R3 »",
+  "R3&+": "« rang 3 », « R3&+ », « R3+ » ou « R3 »",
   RTI: "« rappel TI » ou « RTI »",
-  GEM: "Gardé en Main = VRAI",
+  GEM: "Gardé en Main = VRAI / Oui / 1",
 };
 
 /** Table of every flag: code, meaning and (for predefined flags) the automatic rule. */
