@@ -1,5 +1,5 @@
-# Project: MykyntusTwo
-_llm_extractor v3.0 · 2026-11-30 10:43 · 25 files · ~14,539 tokens_
+# Project: MykyntusRoad
+_llm_extractor v3.0 · 2026-11-30 09:45 · 25 files · ~14,526 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
@@ -31,7 +31,7 @@ AppField, AppUser, Dossier, DossierEvent, DossierFieldValue, FieldOption, FlagDe
 
 ## Structure
 ```
-MykyntusTwo/
+MykyntusRoad/
   .github/workflows/ (1 files omitted)
   backend/
     src/
@@ -1373,4 +1373,3 @@ export interface PilotWork {
 ```
 ## Not included
 - omitted (budget): 323 files — see `[omitted]` in Structure
-- secret files never included: 2 (.env, keys…)
