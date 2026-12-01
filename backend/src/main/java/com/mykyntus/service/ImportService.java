@@ -131,8 +131,18 @@ public class ImportService {
             }
             String key = TextUtils.idKey(id);
             idByKey.putIfAbsent(key, id);
-            if (rowsById.put(key, row) != null) {
-                warnings.add("Identifiant en double dans le fichier : " + id + " (dernière ligne conservée)");
+            ParsedSheet.ParsedRow previous = rowsById.get(key);
+            if (previous == null) {
+                rowsById.put(key, row);
+            } else {
+                // same EPS twice in the file: both lines are kept, merged (a filled cell is never lost)
+                Map<String, String> merged = new LinkedHashMap<>(previous.values());
+                row.values().forEach((k, v) -> {
+                    if (v != null && !v.isBlank()) merged.put(k, v);
+                });
+                rowsById.put(key, new ParsedSheet.ParsedRow(row.lineNumber(), row.idExterne(),
+                        row.date() != null ? row.date() : previous.date(), merged));
+                warnings.add("Identifiant en double dans le fichier : " + id + " (lignes fusionnées)");
             }
         }
 
@@ -181,6 +191,10 @@ public class ImportService {
                 Map<String, String> values = new LinkedHashMap<>(row.values());
                 headers.stream().filter(h -> !values.containsKey(h)).forEach(h -> values.put(h, null));
                 values.keySet().retainAll(headers);
+                if (source != DataSource.MAIN) {
+                    // sécurisation files add up: an empty cell of a new file never erases what an earlier file brought
+                    values.values().removeIf(v -> v == null || v.isBlank());
+                }
                 Diff diff = applyValues(dossier.getRawData(), source.getPrefix(), values);
                 flagService.applyAutomatic(dossier);
                 dossier.setCancelled(null);

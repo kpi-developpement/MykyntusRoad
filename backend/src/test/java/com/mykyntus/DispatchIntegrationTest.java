@@ -133,7 +133,7 @@ class DispatchIntegrationTest {
     }
 
     private DossierSearchRequest criteria() {
-        return new DossierSearchRequest(DAY, null, List.of(), null, 0, 50);
+        return new DossierSearchRequest(DAY, "EPS-000000000", List.of(), null, 0, 50);
     }
 
     private List<String> ids(ColumnFilter filter) {

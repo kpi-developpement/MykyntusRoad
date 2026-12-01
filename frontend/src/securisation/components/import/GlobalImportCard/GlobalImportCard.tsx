@@ -108,7 +108,7 @@ export function GlobalImportCard({ source, onImported }: GlobalImportCardProps) 
             <FileDropzone file={file} onFile={setFile} phase={phase} progress={progress} />
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-slate-500">Un dossier déjà connu est mis à jour ; ses drapeaux modifiés à la main sont conservés.</p>
+              <p className="text-xs text-slate-500">Les fichiers s’additionnent : les dossiers déjà importés restent, les nouveaux s’ajoutent, une cellule vide n’efface jamais une valeur. Drapeaux modifiés à la main conservés.</p>
               <Button1 onClick={upload} disabled={!file} loading={phase !== "idle"} rightIcon={phase === "idle" && <ArrowRight />}>
                 Importer le fichier global
               </Button1>

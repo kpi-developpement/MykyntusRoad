@@ -52,6 +52,45 @@ class ReimportIntegrationTest {
         assertThat(first.flags()).containsExactly("P1", "MIG");
     }
 
+    @Test
+    void securisationFilesAddUpWithoutLosingAnything() throws Exception {
+        String[] h = {"EPS", "Motif de sécurisation", "Commentaire"};
+        // 1st file
+        importService.importSecurisation(0, sheet(h, new String[][]{
+                {"EPS-SA-0001", "P1", "appel ok"}, {"EPS-SA-0002", "Rang 2", "rdv"}}), DAY, "admin.secu");
+        // 2nd file the same day: new dossiers, an EPS again with empty cells, a duplicate inside the file
+        ImportResultResponse second = importService.importSecurisation(0, sheet(h, new String[][]{
+                {"EPS-SA-0001", "", ""}, {"EPS-SA-0003", "GRE", ""}, {"EPS-SA-0003", "", "rappel"}}), DAY, "admin.secu");
+        assertThat(second.createdRows()).isEqualTo(1);
+
+        List<DossierRowResponse> rows = dossierService.search(new DossierSearchRequest(null, "EPS-SA", List.of(), null, 0, 50))
+                .rows().content();
+        // the dossiers of the 1st file are still there, the new one is added
+        assertThat(rows).extracting(DossierRowResponse::idExterne).containsExactlyInAnyOrder("EPS-SA-0001", "EPS-SA-0002", "EPS-SA-0003");
+        DossierRowResponse first = rows.stream().filter(r -> r.idExterne().equals("EPS-SA-0001")).findFirst().orElseThrow();
+        // empty cells of the 2nd file did not erase the 1st one
+        assertThat(first.raw()).containsEntry("G::Motif de sécurisation", "P1").containsEntry("G::Commentaire", "appel ok");
+        DossierRowResponse dup = rows.stream().filter(r -> r.idExterne().equals("EPS-SA-0003")).findFirst().orElseThrow();
+        // both lines of the duplicate are kept
+        assertThat(dup.raw()).containsEntry("G::Motif de sécurisation", "GRE").containsEntry("G::Commentaire", "rappel");
+    }
+
+    private static MockMultipartFile sheet(String[] headers, String[][] rows) throws Exception {
+        try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet("Feuil1");
+            Row head = sheet.createRow(0);
+            for (int c = 0; c < headers.length; c++) head.createCell(c).setCellValue(headers[c]);
+            for (int r = 0; r < rows.length; r++) {
+                Row row = sheet.createRow(r + 1);
+                for (int c = 0; c < rows[r].length; c++) {
+                    if (!rows[r][c].isEmpty()) row.createCell(c).setCellValue(rows[r][c]);
+                }
+            }
+            wb.write(out);
+            return new MockMultipartFile("file", "s.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", out.toByteArray());
+        }
+    }
+
     private static MockMultipartFile file(String[][] rows) throws Exception {
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = wb.createSheet("Feuil1");
