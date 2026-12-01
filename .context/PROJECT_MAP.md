@@ -1,5 +1,5 @@
 # Project: MykyntusRoad
-_llm_extractor v3.0 · 2026-11-30 10:20 · 25 files · ~14,662 tokens_
+_llm_extractor v3.0 · 2026-11-30 10:19 · 25 files · ~14,662 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
