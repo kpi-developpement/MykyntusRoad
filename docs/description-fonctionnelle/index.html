@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>KynPilote — Description fonctionnelle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0f2c;
+    --ink-2: #141c4a;
+    --paper: #f5f2ea;
+    --paper-2: #ebe6d9;
+    --line: #d9d2c0;
+    --text: #1b2033;
+    --muted: #5d6275;
+    --signal: #ff5a1f;
+    --sky: #38bdf8;
+    --brand: #3b66f5;
+    --green: #16a34a;
+    --amber: #f59e0b;
+    --red: #e11d48;
+    --serif: "Instrument Serif", Georgia, serif;
+    --sans: "Inter Tight", "Inter", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #777; }
+  body { font-family: var(--sans); color: var(--text); font-size: 9.6pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .page {
+    width: 210mm; height: 297mm; position: relative; overflow: hidden;
+    background: var(--paper); padding: 22mm 18mm 20mm; margin: 0 auto 8mm;
+    page-break-after: always; break-after: page;
+  }
+  @media print { html, body { background: none; } .page { margin: 0; } }
+
+  /* running strip */
+  .strip { position: absolute; top: 9mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between;
+    font: 500 6.8pt var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .strip b { color: var(--signal); font-weight: 700; }
+  .foot { position: absolute; bottom: 9mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between; align-items: center;
+    font: 500 6.8pt var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .foot .ticks { flex: 1; margin: 0 6mm; height: 6px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 6px); }
+  .foot .num { color: var(--ink); font-weight: 700; }
+
+  /* chapter heading */
+  .chap { display: grid; grid-template-columns: 30mm 1fr; gap: 6mm; align-items: end; border-bottom: 1.5px solid var(--ink); padding-bottom: 4mm; margin-bottom: 6mm; }
+  .chap .n { font: 400 64pt/0.8 var(--serif); color: var(--signal); }
+  .chap .k { font: 600 7pt var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-bottom: 1.5mm; }
+  .chap h2 { font: 400 30pt/1 var(--serif); color: var(--ink); letter-spacing: -.01em; }
+  .chap h2 i { color: var(--brand); }
+  .lead { font-size: 11pt; line-height: 1.55; color: var(--ink-2); max-width: 150mm; margin-bottom: 6mm; }
+  .lead em { font-family: var(--serif); font-size: 13pt; color: var(--brand); }
+
+  h3 { font: 700 10.5pt var(--sans); color: var(--ink); margin: 5mm 0 2mm; display: flex; align-items: center; gap: 2.5mm; }
+  h3::before { content: ""; width: 3mm; height: 3mm; background: var(--signal); transform: rotate(45deg); flex: none; }
+  p + p { margin-top: 2mm; }
+  .gloss p { margin: 0 !important; }
+  ul.dash { list-style: none; }
+  ul.dash li { padding-left: 4.5mm; position: relative; margin: 1.1mm 0; }
+  ul.dash li::before { content: ""; position: absolute; left: 0; top: .7em; width: 2.4mm; height: 0; border-top: 1.6px solid var(--signal); }
+  b, strong { color: var(--ink); font-weight: 650; }
+  code, .code { font: 500 8.4pt var(--mono); background: var(--paper-2); border: 1px solid var(--line); border-radius: 3px; padding: 0 1.2mm; color: var(--ink); white-space: nowrap; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+
+  .card { background: #fffdf8; border: 1px solid var(--line); border-radius: 3mm; padding: 4mm 4.5mm; position: relative; }
+  .card .tag { font: 700 6.6pt var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--signal); margin-bottom: 1.5mm; }
+  .card h4 { font: 400 15pt/1.1 var(--serif); color: var(--ink); margin-bottom: 1.5mm; }
+  .card.dark { background: var(--ink); color: #c9d2f5; border-color: var(--ink); }
+  .card.dark h4, .card.dark b { color: #fff; }
+  .card.dark .tag { color: var(--sky); }
+
+  .note { border-left: 3px solid var(--signal); background: #fff3ea; padding: 3mm 4mm; border-radius: 0 2mm 2mm 0; margin: 4mm 0; font-size: 9.2pt; }
+  .note b { color: #b23a0c; }
+
+  table.t { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+  table.t th { font: 700 6.6pt var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 1.8mm 2mm; border-bottom: 1.5px solid var(--ink); }
+  table.t td { padding: 1.9mm 2mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.t tr:last-child td { border-bottom: 0; }
+
+  .yes { color: var(--green); font-weight: 700; }
+  .no { color: #b7b0a0; }
+  .ro { color: var(--amber); font-weight: 700; }
+
+  .flag { display: inline-block; font: 700 7.4pt var(--mono); padding: .5mm 1.8mm; border-radius: 1.4mm; color: #fff; min-width: 11mm; text-align: center; }
+
+  /* ---------- cover ---------- */
+  .cover { background: var(--ink); color: #dfe6ff; padding: 0; }
+  .cover .sky { position: absolute; inset: 0; background:
+      radial-gradient(120mm 90mm at 85% 8%, rgba(59,102,245,.45), transparent 70%),
+      radial-gradient(90mm 70mm at 5% 95%, rgba(56,189,248,.18), transparent 70%); }
+  .cover .gridlines { position: absolute; inset: 0; background-image:
+      linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+      background-size: 10mm 10mm; }
+  .cover .top { position: absolute; top: 16mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between; font: 500 7pt var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #8e9ad0; }
+  .cover .logo { display: flex; align-items: center; gap: 3mm; color: #fff; font: 700 10pt var(--sans); letter-spacing: 0; text-transform: none; }
+  .cover .logo svg { width: 10mm; height: 10mm; }
+  .cover .title { position: absolute; left: 18mm; right: 18mm; top: 62mm; }
+  .cover .eyebrow { font: 600 7.6pt var(--mono); letter-spacing: .32em; text-transform: uppercase; color: var(--signal); margin-bottom: 6mm; }
+  .cover h1 { font: 400 92pt/0.86 var(--serif); color: #fff; letter-spacing: -.02em; }
+  .cover h1 i { color: var(--sky); }
+  .cover .sub { margin-top: 8mm; font: 400 21pt/1.2 var(--serif); font-style: italic; color: #b8c3ef; max-width: 140mm; }
+  .cover .route { position: absolute; left: 0; right: 0; top: 165mm; }
+  .cover .pass { position: absolute; left: 18mm; right: 18mm; bottom: 18mm; background: var(--paper); color: var(--ink); border-radius: 4mm; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 34mm; overflow: hidden; }
+  .cover .pass div { padding: 4mm 4.5mm; border-right: 1px dashed var(--line); }
+  .cover .pass div:last-child { border-right: 0; background: var(--signal); color: #fff; display: flex; flex-direction: column; justify-content: center; }
+  .cover .pass small { display: block; font: 600 6pt var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin-bottom: 1mm; }
+  .cover .pass div:last-child small { color: rgba(255,255,255,.75); }
+  .cover .pass span { font: 600 10pt var(--sans); }
+  .cover .pass div:last-child span { font: 400 20pt/1 var(--serif); }
+
+  /* route diagram */
+  .route-svg text { font-family: var(--mono); }
+
+  /* toc */
+  .toc { margin-top: 4mm; }
+  .toc a { display: grid; grid-template-columns: 14mm 1fr auto; align-items: baseline; gap: 3mm; padding: 3.2mm 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+  .toc .n { font: 400 20pt/1 var(--serif); color: var(--signal); }
+  .toc .t { font: 400 16pt/1.1 var(--serif); color: var(--ink); }
+  .toc .t small { display: block; font: 400 8.6pt var(--sans); color: var(--muted); margin-top: .8mm; }
+  .toc .p { font: 600 8pt var(--mono); color: var(--muted); }
+
+  .stat { border-top: 1.5px solid var(--ink); padding-top: 2.5mm; }
+  .stat .v { font: 400 30pt/1 var(--serif); color: var(--ink); }
+  .stat .l { font: 600 6.8pt var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-top: 1.5mm; }
+
+  /* delay timeline */
+  .delay { display: grid; grid-template-columns: 1.3fr 1fr 1fr; height: 15mm; border-radius: 2mm; overflow: hidden; margin: 3mm 0 1.5mm; font: 700 7.4pt var(--mono); color: #fff; }
+  .delay div { display: flex; align-items: center; padding: 0 3mm; letter-spacing: .06em; }
+  .delay-axis { display: grid; grid-template-columns: 1.3fr 1fr 1fr; font: 500 6.8pt var(--mono); color: var(--muted); }
+
+  .roles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .role { border-radius: 3mm; padding: 4mm; color: #fff; min-height: 52mm; position: relative; overflow: hidden; }
+  .role .rc { font: 700 6.4pt var(--mono); letter-spacing: .14em; opacity: .75; }
+  .role h4 { font: 400 17pt/1.05 var(--serif); margin: 2mm 0 2.5mm; }
+  .role p { font-size: 8.4pt; line-height: 1.45; opacity: .92; }
+  .role::after { content: ""; position: absolute; right: -8mm; bottom: -8mm; width: 26mm; height: 26mm; border: 1.5px solid rgba(255,255,255,.25); border-radius: 50%; }
+
+  .kbd { font: 700 7.6pt var(--mono); border: 1px solid var(--ink); border-bottom-width: 2.5px; border-radius: 1.4mm; padding: 0 1.4mm; background: #fff; color: var(--ink); }
+
+  .mock { background: #fff; border: 1px solid var(--line); border-radius: 3mm; overflow: hidden; font-size: 7.8pt; }
+  .mock .bar { background: var(--ink); color: #c9d2f5; display: flex; gap: 2mm; align-items: center; padding: 2mm 3mm; font: 600 6.6pt var(--mono); letter-spacing: .1em; }
+  .mock .bar i { width: 2mm; height: 2mm; border-radius: 50%; background: #39407a; display: inline-block; }
+  .mock .row { display: grid; grid-template-columns: 4mm 1fr 13mm 20mm; white-space: nowrap; gap: 2mm; align-items: center; padding: 1.8mm 3mm; border-bottom: 1px solid #eee; }
+  .mock .box { width: 3.2mm; height: 3.2mm; border: 1px solid #c7c2b4; border-radius: 1mm; }
+  .mock .box.on { background: var(--brand); border-color: var(--brand); }
+  .mock .id { font: 700 7.4pt var(--mono); color: var(--brand); display: flex; align-items: center; gap: 1.5mm; }
+  .mock .cp { width: 3.6mm; height: 3.6mm; border: 1px solid #d5d0c2; border-radius: 1mm; display: inline-block; position: relative; }
+  .mock .cp::after { content: ""; position: absolute; left: .7mm; top: .7mm; width: 1.4mm; height: 1.6mm; border: 1px solid #9a9480; border-radius: .3mm; }
+  .mock .sel { background: linear-gradient(90deg, var(--ink), #24307a); color: #fff; padding: 2mm 3mm; display: flex; justify-content: space-between; font-weight: 600; }
+  .mock .sel span:last-child { background: #fff; color: var(--ink); border-radius: 1.2mm; padding: 0 2mm; font-size: 7pt; }
+  .pill { display: inline-block; font: 600 6.6pt var(--sans); padding: .3mm 1.8mm; border-radius: 9mm; border: 1px solid; }
+</style>
+</head>
+<body>
+
+<!-- ================================================================ COVER -->
+<section class="page cover">
+  <div class="sky"></div><div class="gridlines"></div>
+  <div class="top">
+    <span class="logo">
+      <svg viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#3b66f5"/><g transform="translate(8 8)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15"/><path d="M7.4 13.2 17.2 5"/><path d="M12.6 5h4.6v4.6"/><path d="m11 11.6 6.4 7.9" opacity=".72"/></g><circle cx="26.2" cy="27.2" r="1.6" fill="#7dd3fc"/></svg>
+      KynPilote
+    </span>
+    <span>Dossier n° KP-DF-02 · Interne</span>
+  </div>
+
+  <div class="title">
+    <div class="eyebrow">Description fonctionnelle · Application complète</div>
+    <h1>Kyn<i>Pilote</i></h1>
+    <p class="sub">Le plan de vol de chaque dossier, de l'import du fichier jusqu'à sa clôture à J+1 midi.</p>
+  </div>
+
+  <svg class="route route-svg" viewBox="0 0 210 60" width="210mm" height="60mm" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".2"/><stop offset=".5" stop-color="#38bdf8"/><stop offset="1" stop-color="#ff5a1f"/></linearGradient>
+    </defs>
+    <path d="M-5 44 C 30 44, 35 22, 60 26 S 100 40, 125 28 S 165 10, 215 14" fill="none" stroke="url(#rg)" stroke-width=".7" stroke-dasharray="2 1.4"/>
+    <g fill="#0a0f2c" stroke-width=".7">
+      <circle cx="22" cy="38.3" r="2.2" stroke="#38bdf8"/>
+      <circle cx="60" cy="26" r="2.2" stroke="#38bdf8"/>
+      <circle cx="100" cy="36" r="2.2" stroke="#7dd3fc"/>
+      <circle cx="140" cy="23.5" r="2.2" stroke="#fdba74"/>
+      <circle cx="180" cy="14.2" r="2.6" stroke="#ff5a1f" fill="#ff5a1f"/>
+    </g>
+    <g font-size="3" fill="#dfe6ff" letter-spacing=".4">
+      <text x="22" y="47" text-anchor="middle">IMPORT</text>
+      <text x="60" y="20" text-anchor="middle">SÉCURISATION</text>
+      <text x="100" y="45" text-anchor="middle">J-1</text>
+      <text x="140" y="17.5" text-anchor="middle">J</text>
+      <text x="180" y="8" text-anchor="middle" fill="#ff5a1f">J+1 · 12:00</text>
+    </g>
+  </svg>
+
+  <div class="pass">
+    <div><small>Document</small><span>Description fonctionnelle</span></div>
+    <div><small>Version</small><span>2.0 — KynPilote</span></div>
+    <div><small>Date</small><span>01 · 12 · 2026</span></div>
+    <div><small>Lecteurs</small><span>Admins &amp; pilotes</span></div>
+    <div><small>Escale</small><span>J+1</span></div>
+  </div>
+</section>
+
+<!-- ================================================================ TOC + EN BREF -->
+<section class="page">
+  <div class="strip"><span>KynPilote · <b>Description fonctionnelle</b></span><span>Sommaire</span></div>
+
+  <div class="grid2" style="grid-template-columns: 1.05fr 1fr; gap: 10mm;">
+    <div>
+      <div class="k" style="font:600 7pt var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--muted)">Avant le décollage</div>
+      <h2 style="font:400 38pt/0.95 var(--serif);color:var(--ink);margin:2mm 0 6mm">KynPilote<br><i style="color:var(--brand)">en une page</i></h2>
+      <p class="lead" style="font-size:10.4pt">Chaque jour, des centaines de dossiers (identifiés par leur <b>EPS</b>) arrivent par fichiers Excel. KynPilote les rassemble dans un seul tableau, les répartit entre les équipes et suit chacun d'eux <em>étape par étape</em>, jusqu'à sa clôture.</p>
+      <p>Trois équipes travaillent sur le même dossier, chacune dans sa propre partie du tableau :</p>
+      <ul class="dash" style="margin-top:2mm">
+        <li><b>La sécurisation</b>, la veille : elle vérifie le dossier et renseigne son <i>État final</i>.</li>
+        <li><b>La planification J-1</b> : la <i>Cellule plani</i> décide si le dossier reste «&nbsp;Planifié&nbsp;» ou s'«&nbsp;Ouvre&nbsp;».</li>
+        <li><b>Les pilotes J et J+1</b> : ils prennent les dossiers du jour et les mènent jusqu'à la clôture.</li>
+      </ul>
+      <div class="grid3" style="margin-top:8mm">
+        <div class="stat"><div class="v">4</div><div class="l">Rôles</div></div>
+        <div class="stat"><div class="v">5</div><div class="l">Étapes</div></div>
+        <div class="stat"><div class="v">11</div><div class="l">Drapeaux auto</div></div>
+      </div>
+      <div class="note" style="margin-top:8mm"><b>La règle d'or :</b> un dossier doit être clôturé avant <b>J+1 à 12:00</b>. Dès J+1 minuit, il passe en orange ; à midi, en rouge.</div>
+    </div>
+
+    <div class="toc">
+      <a><span class="n">01</span><span class="t">Les rôles<small>Qui fait quoi, qui voit quoi</small></span><span class="p">03</span></a>
+      <a><span class="n">02</span><span class="t">Le parcours d'un dossier<small>Import → Sécurisation → J-1 → J → J+1, délais</small></span><span class="p">04</span></a>
+      <a><span class="n">03</span><span class="t">Les fichiers<small>Import, croisement des EPS, mises à jour, annulation</small></span><span class="p">05</span></a>
+      <a><span class="n">04</span><span class="t">Les drapeaux<small>11 règles automatiques, drapeaux personnalisés</small></span><span class="p">07</span></a>
+      <a><span class="n">05</span><span class="t">Le tableau de suivi<small>Filtres, colonnes, copie des EPS, export</small></span><span class="p">08</span></a>
+      <a><span class="n">06</span><span class="t">Pilotes &amp; dispatch<small>Répartition équitable, prise de dossier</small></span><span class="p">10</span></a>
+      <a><span class="n">07</span><span class="t">Tableau de bord &amp; cycle de vie<small>Calendrier, alertes, road map</small></span><span class="p">11</span></a>
+      <a><span class="n">08</span><span class="t">Administration &amp; mémo<small>Colonnes, utilisateurs, questions fréquentes</small></span><span class="p">12</span></a>
+    </div>
+  </div>
+
+  <div class="foot"><span>KP-DF-02</span><span class="ticks"></span><span class="num">02 / 12</span></div>
+</section>
+
+<!-- ================================================================ 01 ROLES -->
+<section class="page">
+  <div class="strip"><span>KynPilote · <b>Description fonctionnelle</b></span><span>01 — Les rôles</span></div>
+  <div class="chap"><div class="n">01</div><div><div class="k">L'équipage</div><h2>Les <i>rôles</i></h2></div></div>
+  <p class="lead">Chaque compte a un rôle. Le rôle décide des écrans visibles, des colonnes modifiables et des actions permises. Personne ne modifie la partie d'une autre équipe : il la voit en <b>lecture seule</b>.</p>
+
+  <div class="roles">
+    <div class="role" style="background:linear-gradient(160deg,#3b66f5,#1e2f8f)">
+      <div class="rc">ADMIN</div><h4>Administrateur</h4>
+      <p>Importe le fichier du jour, définit les colonnes J-1 / J / J+1 et leurs listes, gère les utilisateurs. Seul à pouvoir changer la <b style="color:#fff">Cellule plani</b>.</p>
+    </div>
+    <div class="role" style="background:linear-gradient(160deg,#0f766e,#064e3b)">
+      <div class="rc">ADMIN_SECURISATION</div><h4>Admin sécurisation</h4>
+      <p>Injecte le fichier global et les 3 fichiers sécurisation, gère ses pilotes et dispatche le travail entre eux.</p>
+    </div>
+    <div class="role" style="background:linear-gradient(160deg,#7c3aed,#3b0f86)">
+      <div class="rc">PILOTE_SECURISATION</div><h4>Pilote sécurisation</h4>
+      <p>Traite la veille les dossiers qui lui sont dispatchés, jusqu'à l'<b style="color:#fff">État final</b>. Peut modifier les drapeaux.</p>
+    </div>
+    <div class="role" style="background:linear-gradient(160deg,#ff5a1f,#9a2c06)">
+      <div class="rc">PILOTE_J</div><h4>Pilote J</h4>
+      <p>Prend lui-même ses dossiers (colonne Pilote), seul ou à plusieurs, et remplit J-1, J et J+1. Voit la Cellule plani sans la modifier.</p>
+    </div>
+  </div>
+
+  <h3>Qui peut faire quoi</h3>
+  <table class="t">
+    <thead><tr><th style="width:44%">Action</th><th>Admin</th><th>Admin sécu</th><th>Pilote sécu</th><th>Pilote J</th></tr></thead>
+    <tbody>
+      <tr><td>Importer le fichier principal</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+      <tr><td>Injecter fichier global / fichiers sécu 1-2-3</td><td class="no">—</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td></tr>
+      <tr><td>Annuler un fichier injecté par erreur</td><td class="yes">✓ les siens</td><td class="yes">✓ les siens</td><td class="no">—</td><td class="no">—</td></tr>
+      <tr><td>Remplir la section Sécurisation</td><td class="no">lecture</td><td class="yes">✓</td><td class="yes">✓ ses dossiers</td><td class="no">lecture</td></tr>
+      <tr><td>Changer la Cellule plani (J-1)</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="ro">lecture seule</td></tr>
+      <tr><td>Remplir J-1 (colonnes ouvertes), J, J+1</td><td class="yes">✓</td><td class="no">lecture</td><td class="no">lecture</td><td class="yes">✓ ses dossiers</td></tr>
+      <tr><td>Modifier / créer des drapeaux</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓ ses dossiers</td><td class="no">—</td></tr>
+      <tr><td>Recalculer les drapeaux de tous les dossiers</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td></tr>
+      <tr><td>Dispatcher les dossiers entre pilotes</td><td class="no">—</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td></tr>
+      <tr><td>Prendre / rejoindre un dossier</td><td class="no">—</td><td class="no">—</td><td class="no">dispatché</td><td class="yes">✓</td></tr>
+      <tr><td>Copier les EPS, filtrer, exporter en Excel</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+      <tr><td>Gérer les comptes</td><td class="yes">✓ tous</td><td class="yes">✓ ses pilotes</td><td class="no">—</td><td class="no">—</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>Un pilote ne modifie que ses dossiers.</b> Les autres restent visibles, grisés, en lecture seule ; l'ID et la colonne Pilote restent lisibles pour qu'il puisse les prendre ou les rejoindre.</div>
+
+  <div class="foot"><span>KP-DF-02</span><span class="ticks"></span><span class="num">03 / 12</span></div>
+</section>
+
+<!-- ================================================================ 02 PARCOURS -->
+<section class="page">
+  <div class="strip"><span>KynPilote · <b>Description fonctionnelle</b></span><span>02 — Le parcours</span></div>
+  <div class="chap"><div class="n">02</div><div><div class="k">Plan de vol</div><h2>Le parcours <i>d'un dossier</i></h2></div></div>
+  <p class="lead">Un dossier porte une <b>date</b> : le jour J de son intervention. Il traverse cinq étapes ; l'étape atteinte la plus avancée est son étape courante, visible dans sa road map.</p>
+
+  <svg viewBox="0 0 174 40" width="174mm" height="40mm" style="display:block;margin:0 0 4mm">
+    <g font-family="JetBrains Mono" font-size="2.6">
+      <line x1="14" y1="14" x2="158" y2="14" stroke="#0a0f2c" stroke-width=".5"/>
+      <g>
+        <circle cx="14" cy="14" r="4" fill="#0a0f2c"/><text x="14" y="15" fill="#fff" text-anchor="middle" font-weight="700">1</text>
+        <text x="14" y="24" text-anchor="middle" font-weight="700" fill="#0a0f2c">IMPORT</text>
+        <text x="14" y="28.5" text-anchor="middle" fill="#5d6275">fichier Excel</text>
+      </g>
+      <g>
+        <circle cx="50" cy="14" r="4" fill="#0f766e"/><text x="50" y="15" fill="#fff" text-anchor="middle" font-weight="700">2</text>
+        <text x="50" y="24" text-anchor="middle" font-weight="700" fill="#0a0f2c">SÉCURISATION</text>
+        <text x="50" y="28.5" text-anchor="middle" fill="#5d6275">la veille · État final</text>
+      </g>
+      <g>
+        <circle cx="87" cy="14" r="4" fill="#3b66f5"/><text x="87" y="15" fill="#fff" text-anchor="middle" font-weight="700">3</text>
+        <text x="87" y="24" text-anchor="middle" font-weight="700" fill="#0a0f2c">J-1</text>
+        <text x="87" y="28.5" text-anchor="middle" fill="#5d6275">Cellule plani</text>
+      </g>
+      <g>
+        <circle cx="123" cy="14" r="4" fill="#7c3aed"/><text x="123" y="15" fill="#fff" text-anchor="middle" font-weight="700">4</text>
+        <text x="123" y="24" text-anchor="middle" font-weight="700" fill="#0a0f2c">J</text>
+        <text x="123" y="28.5" text-anchor="middle" fill="#5d6275">le jour même</text>
+      </g>
+      <g>
+        <circle cx="158" cy="14" r="4" fill="#ff5a1f"/><text x="158" y="15" fill="#fff" text-anchor="middle" font-weight="700">5</text>
+        <text x="158" y="24" text-anchor="middle" font-weight="700" fill="#0a0f2c">J+1</text>
+        <text x="158" y="28.5" text-anchor="middle" fill="#5d6275">clôture avant 12:00</text>
+      </g>
+    </g>
+  </svg>
+
+  <div class="grid2">
+    <div>
+      <h3>À l'arrivée du dossier</h3>
+      <p>Dès l'import, chaque dossier est prêt pour tout le monde : sa <b>date de traitement</b> = date de l'import, sa <b>Cellule plani</b> = «&nbsp;Planifié&nbsp;». Une valeur déjà présente n'est jamais remplacée.</p>
+      <h3>Cellule plani : Planifié ou Ouvert</h3>
+      <p>Tant qu'elle vaut <b>«&nbsp;Planifié&nbsp;»</b>, les colonnes conditionnelles de J-1 (Commentaire, Mail / Teams, Mail et leur Objet) restent fermées pour ce dossier. Quand l'admin la passe à <b>«&nbsp;Ouvert&nbsp;»</b>, elles s'ouvrent et deviennent obligatoires. Les pilotes J la voient en lecture seule.</p>
+      <h3>Remplissage automatique</h3>
+      <p>Quand un pilote renseigne une colonne, les colonnes <i>Date</i> et <i>Utilisateur</i> vides de la même section se remplissent seules (aujourd'hui, son nom).</p>
+    </div>
+    <div>
+      <h3>Quand un dossier est-il clôturé ?</h3>
+      <p>Quand toutes les colonnes qui le concernent sont remplies, sauf :</p>
+      <ul class="dash">
+        <li>les colonnes automatiques (pilote, date de traitement) ;</li>
+        <li>les colonnes conditionnelles J-1 d'un dossier «&nbsp;Planifié&nbsp;» ;</li>
+        <li>l'«&nbsp;Objet mail&nbsp;» d'un mail qui n'a pas reçu «&nbsp;Oui&nbsp;» ;</li>
+        <li>la sécurisation d'un dossier absent des fichiers sécurisation (mis à <code>NA</code> / <code>N/A</code>).</li>
+      </ul>
+      <h3>Alerte sécurisation</h3>
+      <p>La veille (J-1) et le jour J, un dossier dont l'<b>État final</b> est encore vide reçoit un bouclier à côté de son ID (ambre puis rouge), et un bandeau permet de n'afficher qu'eux en un clic.</p>
+    </div>
+  </div>
+
+  <h3>Les délais</h3>
+  <div class="delay">
+    <div style="background:#16a34a">À L'HEURE — avant J+1</div>
+    <div style="background:#f59e0b">BIENTÔT EN RETARD</div>
+    <div style="background:#e11d48">EN RETARD</div>
+  </div>
+  <div class="delay-axis"><span>J · J-1 · avant</span><span>J+1 00:00</span><span>J+1 12:00 →</span></div>
+  <p style="margin-top:3mm">Un dossier clôturé est <b style="color:var(--green)">traité</b> ; un dossier d'un fichier annulé devient <b style="color:#8a8578">Annulé</b> (gris) et sort de tous les compteurs. Les compteurs de délai au-dessus du tableau filtrent en un clic.</p>
+
+  <div class="foot"><span>KP-DF-02</span><span class="ticks"></span><span class="num">04 / 12</span></div>
+</section>
+
+<!-- ================================================================ 03 FICHIERS (1) -->
+<section class="page">
+  <div class="strip"><span>KynPilote · <b>Description fonctionnelle</b></span><span>03 — Les fichiers</span></div>
+  <div class="chap"><div class="n">03</div><div><div class="k">Le carburant</div><h2>Les <i>fichiers</i></h2></div></div>
+  <p class="lead">Tout part d'un fichier Excel (<code>.xlsx</code>, <code>.xls</code>). Les colonnes sont libres : KynPilote apprend chaque nouvelle colonne et la range avec son fichier d'origine.</p>
+
+  <div class="grid2" style="gap:4mm">
+    <div class="card dark">
+      <div class="tag">Admin · Import de fichier</div>
+      <h4>Le fichier principal</h4>
+      <p>L'export du jour. Il crée les dossiers et décide de leur <b>date</b> (colonne date du fichier, ou date forcée à l'import). Ses colonnes forment le groupe «&nbsp;Données importées&nbsp;».</p>
+    </div>
+    <div class="card">
+      <div class="tag">Admin sécu · Fichiers sécurisation</div>
+      <h4>Le global + 3 fichiers</h4>
+      <p>Le <b>fichier global</b> contient tous les dossiers du jour avec les colonnes des drapeaux. Les <b>fichiers 1, 2, 3</b> apportent leurs propres colonnes, rangées à part (groupes Fichier 1, 2, 3).</p>
+    </div>
+  </div>
+
+  <h3>Comment un dossier est reconnu</h3>
+  <p>La colonne identifiant est trouvée par son titre (<code>Ordre de travail: ID Externe</code>, <code>EPS</code>, <code>N° EPS</code>, <code>Référence EPS</code>, <code>N° dossier</code>…) ou, à défaut, par ses valeurs qui ressemblent à <code>EPS-0022050200</code>. Le même EPS = le même dossier, <b>quel que soit le fichier</b> : majuscules / minuscules, espaces insécables et apostrophe Excel sont ignorés.</p>
+
+  <h3>Croisement fichier principal ↔ sécurisation</h3>
+  <p>Un dossier du fichier principal absent de tous les fichiers sécurisation est marqué <b>hors sécu</b> : <i>État final</i> = <code>NA</code>, <i>Commentaire de traitement</i> = <code>N/A</code>. S'il apparaît plus tard dans un fichier sécurisation, ces valeurs automatiques sont retirées.</p>
+
+  <h3>Réinjecter une mise à jour</h3>
+  <table class="t">
+    <thead><tr><th style="width:34%">Situation</th><th>Fichier principal</th><th>Fichiers sécurisation</th></tr></thead>
+    <tbody>
+      <tr><td>Dossier déjà connu</td><td>mis à jour</td><td>mis à jour</td></tr>
+      <tr><td>Nouveau dossier</td><td>ajouté</td><td>ajouté</td></tr>
+      <tr><td>Dossier absent du nouveau fichier</td><td>reste intact</td><td>reste intact</td></tr>
+      <tr><td>Cellule vide dans le nouveau fichier</td><td>vide la valeur</td><td><b>n'efface rien</b> — l'ancienne valeur reste</td></tr>
+      <tr><td>Nouvelle valeur différente</td><td>remplace (ancienne dans l'historique)</td><td>remplace (ancienne dans l'historique)</td></tr>
+      <tr><td>Même EPS deux fois dans le fichier</td><td colspan="2">lignes <b>fusionnées</b> : aucune cellule remplie n'est perdue</td></tr>
+      <tr><td>Nombre d'imports par jour</td><td colspan="2"><b>illimité</b> — 14 mises à jour le même jour ne perdent aucune donnée</td></tr>
+      <tr><td>Valeurs saisies par les pilotes</td><td colspan="2">jamais touchées par un import</td></tr>
+    </tbody>
+  </table>
+
+  <div class="foot"><span>KP-DF-02</span><span class="ticks"></span><span class="num">05 / 12</span></div>
+</section>
+
+<!-- ================================================================ 03 FICHIERS (2) -->
+<section class="page">
+  <div class="strip"><span>KynPilote · <b>Description fonctionnelle</b></span><span>03 — Les fichiers (suite)</span></div>
+
+  <h3 style="margin-top:2mm">Fichiers injectés : l'historique</h3>
+  <p>Chaque import laisse une trace : nom du fichier, date, auteur, nombre de dossiers créés / mis à jour / ignorés et, surtout, <b>ce que ses dossiers sont devenus aujourd'hui</b> (traités, à l'heure, orange, rouge). Depuis chaque fichier :</p>
+  <ul class="dash">
+    <li><b>Voir ses dossiers</b> : le tableau s'ouvre filtré sur ce fichier ;</li>
+    <li><b>Redispatcher</b> ceux qui ne sont pas encore traités (sécurisation) ;</li>
+    <li><b>Annuler</b> un fichier injecté par erreur, après un aperçu de ce qui va se passer.</li>
+  </ul>
+
+  <h3>Annuler un fichier : ce qui se passe exactement</h3>
+  <div class="grid2" style="gap:4mm;margin-top:3mm">
+    <div class="card"><div class="tag">Créés par le fichier</div><h4>Deviennent «&nbsp;Annulé&nbsp;»</h4><p>Gris, jamais en retard, jamais dispatchés. Si un autre type de fichier leur a aussi apporté des données, seules les colonnes de ce fichier sont retirées.</p></div>
+    <div class="card"><div class="tag">Existaient avant</div><h4>Valeurs restaurées</h4><p>Les valeurs que le fichier avait remplacées sont remises comme avant.</p></div>
+    <div class="card"><div class="tag">Dans un fichier plus récent</div><h4>Laissés tels quels</h4><p>Le fichier le plus récent du même type gagne : ses données ne sont pas touchées.</p></div>
+    <div class="card dark"><div class="tag">Déjà travaillés</div><h4>Signalés avant validation</h4><p>L'aperçu indique les dossiers sur lesquels un pilote a déjà saisi quelque chose.</p></div>
+  </div>
+
+  <h3>Les messages de l'import</h3>
+  <p>À la fin d'un import, une carte résume le résultat et liste les avertissements non bloquants : ligne sans identifiant ignorée, EPS en double fusionné, nouvelles colonnes découvertes. Les nouvelles colonnes sont aussitôt disponibles dans le menu <b>Colonnes</b> du tableau.</p>
+
+  <div class="note"><b>Bon réflexe :</b> un fichier faux ? Ne le corrigez pas à la main dossier par dossier : annulez-le depuis <i>Fichiers injectés</i>, puis réinjectez le bon.</div>
+
+  <h3>Où sont rangées les données</h3>
+  <table class="t">
+    <thead><tr><th>Origine</th><th>Groupe dans le tableau</th><th>Qui choisit les colonnes visibles</th></tr></thead>
+    <tbody>
+      <tr><td>Fichier principal</td><td>Données importées</td><td>Admin</td></tr>
+      <tr><td>Fichier global sécurisation</td><td>Fichier global</td><td>Admin sécurisation</td></tr>
+      <tr><td>Fichiers sécurisation 1, 2, 3</td><td>Fichier 1 · 2 · 3 (en fin de tableau)</td><td>Admin sécurisation</td></tr>
+      <tr><td>Colonnes de l'application</td><td>Sécurisation · J-1 · J · J+1</td><td>Admin (J-1/J/J+1), admin sécu (Sécurisation)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="foot"><span>KP-DF-02</span><span class="ticks"></span><span class="num">06 / 12</span></div>
+</section>
+
+<!-- ================================================================ 04 DRAPEAUX -->
+<section class="page">
+  <div class="strip"><span>KynPilote · <b>Description fonctionnelle</b></span><span>04 — Les drapeaux</span></div>
+  <div class="chap"><div class="n">04</div><div><div class="k">Les balises</div><h2>Les <i>drapeaux</i></h2></div></div>
+  <p class="lead" style="margin-bottom:3mm">Des codes courts collés à l'ID du dossier pour lire sa nature d'un coup d'œil. Ils sont détectés automatiquement dans 4 colonnes — <b>Type de commande</b>, <b>Score client</b>, <b>Motif de sécurisation</b>, <b>Gardé en Main</b> — sans tenir compte des majuscules, accents, ni de la façon d'écrire le titre de la colonne.</p>
+
+  <table class="t">
+    <thead><tr><th style="width:15mm">Code</th><th style="width:30mm">Signification</th><th>Déclenchement automatique</th></tr></thead>
+    <tbody>
+      <tr><td><span class="flag" style="background:#e11d48">P1</span></td><td>P1</td><td>mot <code>P1</code> dans Score client, Motif ou Type de commande</td></tr>
+      <tr><td><span class="flag" style="background:#f97316">P2</span></td><td>P2</td><td>mot <code>P2</code> dans Score client, Motif ou Type de commande</td></tr>
+      <tr><td><span class="flag" style="background:#7c3aed">MIG</span></td><td>Migration</td><td>«&nbsp;migration&nbsp;» ou <code>MIG</code> dans Type de commande ou Motif</td></tr>
+      <tr><td><span class="flag" style="background:#d97706">TH</span></td><td>Travaux hauteur</td><td>«&nbsp;hauteur&nbsp;», «&nbsp;nacelle&nbsp;» ou <code>TH</code> (Motif, Type, Score client)</td></tr>
+      <tr><td><span class="flag" style="background:#2563eb">SECU</span></td><td>Sécurisation</td><td>Motif rempli (hors «&nbsp;-&nbsp;», «&nbsp;N/A&nbsp;», «&nbsp;0&nbsp;», «&nbsp;aucun&nbsp;»…), Type «&nbsp;sécuris…&nbsp;» ou Score <code>SECU</code></td></tr>
+      <tr><td><span class="flag" style="background:#0d9488">GRE</span></td><td>GRE</td><td>mot <code>GRE</code> dans Motif, Type de commande ou Score client</td></tr>
+      <tr><td><span class="flag" style="background:#059669">R1</span></td><td>Rang 1</td><td>«&nbsp;rang 1&nbsp;» (Motif, Type) ou <code>R1</code> (Motif, Score client)</td></tr>
+      <tr><td><span class="flag" style="background:#0891b2">R2</span></td><td>Rang 2</td><td>«&nbsp;rang 2&nbsp;» (Motif, Type) ou <code>R2</code> (Motif, Score client)</td></tr>
+      <tr><td><span class="flag" style="background:#db2777">R3&amp;+</span></td><td>Rang 3 et +</td><td>«&nbsp;rang 3&nbsp;», «&nbsp;rang 3 et +&nbsp;», <code>R3&amp;+</code>, <code>R3+</code> ou <code>R3</code></td></tr>
+      <tr><td><span class="flag" style="background:#4f46e5">RTI</span></td><td>Rappel TI</td><td>«&nbsp;rappel TI&nbsp;» ou <code>RTI</code></td></tr>
+      <tr><td><span class="flag" style="background:#65a30d">GEM</span></td><td>Gardé en main</td><td>Gardé en Main = VRAI / Oui / 1</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:2mm;font-size:8.6pt;color:var(--muted)">«&nbsp;Mot&nbsp;» = mot entier : <code>P1</code> compte dans «&nbsp;RACC_P1/TH&nbsp;» mais pas dans «&nbsp;P10&nbsp;» ; <code>TH</code> ne compte pas dans «&nbsp;FTTH&nbsp;».</p>
+
+  <div class="grid3" style="margin-top:4mm">
+    <div class="card"><div class="tag">À la main</div><h4>Modifier</h4><p>Depuis l'ID, cochez / décochez. Le dossier garde alors sa liste, même après un nouvel import.</p></div>
+    <div class="card"><div class="tag">Sur mesure</div><h4>Créer</h4><p>Code + signification + une couleur parmi 5. Réutilisable et filtrable partout.</p></div>
+    <div class="card"><div class="tag">Retour</div><h4>Automatique</h4><p>Revient à la détection depuis les colonnes du dossier.</p></div>
+  </div>
+  <div class="note"><b>Recalculer tout :</b> dans la légende des drapeaux, les admins revérifient tous les dossiers existants (les drapeaux mis à la main sont gardés). C'est aussi fait automatiquement à chaque changement des règles. <b>Pas de drapeau ?</b> Les 4 colonnes sont vides pour ce dossier : en général, il n'est dans aucun fichier sécurisation.</div>
+
+  <div class="foot"><span>KP-DF-02</span><span class="ticks"></span><span class="num">07 / 12</span></div>
+</section>
+
+<!-- ================================================================ 05 TABLEAU (1) -->
+<section class="page">
+  <div class="strip"><span>KynPilote · <b>Description fonctionnelle</b></span><span>05 — Le tableau de suivi</span></div>
+  <div class="chap"><div class="n">05</div><div><div class="k">Le cockpit</div><h2>Le tableau <i>de suivi</i></h2></div></div>
+  <p class="lead">Un seul tableau, des colonnes groupées par équipe et colorées : Sécurisation, J-1, J, J+1, puis les données des fichiers. Date, ID et drapeaux restent épinglés à gauche pendant le défilement.</p>
+
+  <div class="grid2" style="grid-template-columns:1fr 1.05fr">
+    <div>
+      <h3 style="margin-top:0">Trouver un dossier</h3>
+      <ul class="dash">
+        <li><b>Recherche</b> sur l'ID Externe et <b>sélecteur de date</b> (un jour ou toutes les dates).</li>
+        <li><b>Filtre par colonne</b> : liste des valeurs avec leur nombre, ou conditions (contient, commence par, égal, différent, vide, non vide), plage de dates.</li>
+        <li><b>Avancement</b> par section : non touchés, en cours, traités.</li>
+        <li><b>Compteurs de délai</b> et <b>barre des drapeaux</b> : un clic filtre.</li>
+        <li>Les filtres actifs s'affichent en pastilles ; «&nbsp;Réinitialiser&nbsp;» les retire tous.</li>
+        <li><span class="kbd">Ctrl</span> + <span class="kbd">K</span> : aller à une page ou chercher un dossier sur toutes les dates.</li>
+      </ul>
+      <h3>Adapter l'affichage</h3>
+      <ul class="dash">
+        <li><b>Colonnes</b> : afficher, masquer, réordonner. Chaque profil garde ses réglages.</li>
+        <li><b>Densité</b> compacte ou confortable, tri sur chaque colonne, 25 à 200 lignes par page.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Copier les EPS</h3>
+      <div class="mock">
+        <div class="bar"><i></i><i></i><i></i>&nbsp; SUIVI DES DOSSIERS</div>
+        <div class="sel"><span>3 EPS sélectionnés</span><span>Copier la sélection</span></div>
+        <div class="row"><span class="box on"></span><span class="id">EPS-0020406525 <span class="cp"></span></span><span><span class="pill" style="color:#e11d48;border-color:#fecdd3">P1</span></span><span style="color:#16a34a">À l'heure</span></div>
+        <div class="row"><span class="box on"></span><span class="id">EPS-0020584227 <span class="cp"></span></span><span><span class="pill" style="color:#2563eb;border-color:#bfdbfe">SECU</span></span><span style="color:#16a34a">À l'heure</span></div>
+        <div class="row"><span class="box"></span><span class="id">EPS-0020595768 <span class="cp"></span></span><span></span><span style="color:#d97706">Bientôt</span></div>
+        <div class="row" style="border:0"><span class="box on"></span><span class="id">EPS-0020611904 <span class="cp"></span></span><span><span class="pill" style="color:#65a30d;border-color:#d9f99d">GEM</span></span><span style="color:#16a34a">À l'heure</span></div>
+      </div>
+      <ul class="dash" style="margin-top:3mm">
+        <li><b>Un EPS</b> : le bouton copie à côté de l'ID, un clic.</li>
+        <li><b>Plusieurs</b> : cochez les lignes (même sur plusieurs pages), puis «&nbsp;Copier la sélection&nbsp;».</li>
+        <li><b>Tous les filtrés</b> : le bouton du haut copie les EPS de toutes les pages.</li>
+      </ul>
+      <p style="font-size:8.6pt;color:var(--muted)">Un EPS par ligne : prêt à coller dans Excel.</p>
+    </div>
+  </div>
+
+  <h3>Exemple : les P1 non sécurisés de demain, en 4 gestes</h3>
+  <div class="grid2" style="grid-template-columns:repeat(4,1fr);gap:3mm;margin-top:3mm">
+    <div class="card"><div class="tag">Geste 1</div><h4>La date</h4><p>Choisir demain dans le sélecteur de date.</p></div>
+    <div class="card"><div class="tag">Geste 2</div><h4>Le drapeau</h4><p>Cliquer <span class="flag" style="background:#e11d48;min-width:0">P1</span> dans la barre des drapeaux.</p></div>
+    <div class="card"><div class="tag">Geste 3</div><h4>L'état</h4><p>Filtre de la colonne État final → «&nbsp;vide&nbsp;».</p></div>
+    <div class="card dark"><div class="tag">Geste 4</div><h4>Action</h4><p>Copier tous les EPS, ou exporter en Excel.</p></div>
+  </div>
+
+  <div class="foot"><span>KP-DF-02</span><span class="ticks"></span><span class="num">08 / 12</span></div>
+</section>
+
+<!-- ================================================================ 05 TABLEAU (2) -->
+<section class="page">
+  <div class="strip"><span>KynPilote · <b>Description fonctionnelle</b></span><span>05 — Le tableau (suite)</span></div>
+
+  <h3 style="margin-top:2mm">Saisir</h3>
+  <p>Chaque colonne de l'application a un type : <b>liste déroulante</b> (valeurs définies par l'admin, rien d'autre n'est accepté), <b>texte</b>, <b>date</b> ou <b>utilisateur</b> (rempli seul). La saisie se fait directement dans la cellule et s'enregistre aussitôt ; les compteurs se mettent à jour.</p>
+
+  <div class="grid2" style="gap:4mm;margin-top:4mm">
+    <div class="card"><div class="tag">Lecture seule</div><h4>Ce qui n'est pas à vous</h4><p>Les sections d'une autre équipe portent un cadenas «&nbsp;lecture seule&nbsp;». Les dossiers d'un autre pilote sont grisés. La Cellule plani est verrouillée pour les pilotes J.</p></div>
+    <div class="card"><div class="tag">Mes dossiers</div><h4>Les miens d'abord</h4><p>Les dossiers sur lesquels je travaille passent en tête et portent une barre verte à gauche. «&nbsp;Mes dossiers&nbsp;» n'affiche qu'eux.</p></div>
+  </div>
+
+  <h3>Exporter en Excel</h3>
+  <p>L'export reprend <b>tous les dossiers filtrés</b> (pas seulement la page), avec <b>les colonnes affichées dans leur ordre</b> et une colonne «&nbsp;Drapeaux&nbsp;» juste après l'ID.</p>
+
+  <h3>Les autres vues</h3>
+  <table class="t">
+    <thead><tr><th style="width:36%">Écran</th><th>À quoi il sert</th></tr></thead>
+    <tbody>
+      <tr><td><b>Suivi des dossiers</b> (admin)</td><td>Tout le parcours J-1 / J / J+1 et l'état final de la sécurisation.</td></tr>
+      <tr><td><b>Espace sécurisation</b></td><td>Les dossiers à sécuriser, avec la colonne Pilote sécurisation.</td></tr>
+      <tr><td><b>Mes dossiers</b> (pilote J)</td><td>Le même tableau, ses dossiers en premier, les autres en lecture seule.</td></tr>
+      <tr><td><b>Données importées</b></td><td>Toutes les colonnes brutes des fichiers, pour vérifier une donnée.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note"><b>Astuce :</b> survolez un ID 3 secondes (un anneau se remplit) pour voir sa road map compacte ; cliquez-le pour ouvrir son cycle de vie complet.</div>
+
+  <div class="foot"><span>KP-DF-02</span><span class="ticks"></span><span class="num">09 / 12</span></div>
+</section>
+
+<!-- ================================================================ 06 DISPATCH -->
+<section class="page">
+  <div class="strip"><span>KynPilote · <b>Description fonctionnelle</b></span><span>06 — Pilotes &amp; dispatch</span></div>
+  <div class="chap"><div class="n">06</div><div><div class="k">La tour de contrôle</div><h2>Pilotes &amp; <i>dispatch</i></h2></div></div>
+  <p class="lead">Deux façons d'attribuer le travail : la sécurisation est <em>dispatchée</em> par son admin ; les pilotes J <em>prennent</em> eux-mêmes leurs dossiers.</p>
+
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">Dispatch sécurisation</h3>
+      <p>L'admin sécurisation choisit les dossiers (une date, un fichier), les pilotes, puis lance la répartition. Elle est <b>équitable sur deux niveaux</b> :</p>
+      <ul class="dash">
+        <li>chaque pilote finit avec le même nombre de dossiers à traiter, à un près, charge actuelle comprise ;</li>
+        <li>chaque type de dossier est réparti au mieux : personne ne reçoit tous les P1.</li>
+      </ul>
+      <p>Ordre de priorité des types :</p>
+      <p style="margin-top:1.5mm;line-height:2">
+        <span class="flag" style="background:#e11d48">P1</span> <span class="flag" style="background:#f97316">P2</span> <span class="flag" style="background:#65a30d">GEM</span> <span class="flag" style="background:#d97706">TH</span> <span class="flag" style="background:#4f46e5">RTI</span> <span class="flag" style="background:#059669">R1</span> <span class="flag" style="background:#0891b2">R2</span> <span class="flag" style="background:#db2777">R3&amp;+</span> <span class="flag" style="background:#7c3aed">MIG</span> <span class="flag" style="background:#0d9488">GRE</span> <span class="flag" style="background:#2563eb">SECU</span>
+      </p>
+      <ul class="dash" style="margin-top:2mm">
+        <li><b>Compléter</b> : ne distribue que les dossiers sans pilote.</li>
+        <li><b>Tout redistribuer</b> : rééquilibre tout, sauf les dossiers déjà traités.</li>
+        <li>Par pilote : voir ses dossiers, les <b>transférer</b> (même mix de types) ou les <b>reprendre</b>.</li>
+        <li>Supprimer un pilote remet ses dossiers en «&nbsp;non dispatchés&nbsp;».</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Prise de dossier (pilotes J)</h3>
+      <p>Le pilote clique la colonne <b>Pilote</b> du dossier et confirme :</p>
+      <ul class="dash">
+        <li>personne dessus → il en devient le <b>pilote principal</b> ;</li>
+        <li>déjà pris → la liste des pilotes présents s'affiche, il les <b>rejoint</b> ;</li>
+        <li>il peut <b>quitter</b> : le suivant devient principal.</li>
+      </ul>
+      <p>Chaque prise, arrivée et départ est écrite dans le cycle de vie.</p>
+
+      <div class="card dark" style="margin-top:5mm">
+        <div class="tag">Nouvelle mission</div>
+        <h4>Les pilotes sont prévenus</h4>
+        <p>Dès que des dossiers leur sont dispatchés, une carte apparaît («&nbsp;Nouvelle mission : 12 dossiers&nbsp;») avec un raccourci vers eux, l'onglet affiche le nombre et, s'ils l'ont autorisé, une notification système arrive même quand l'onglet est en arrière-plan.</p>
+      </div>
+      <div class="card" style="margin-top:4mm">
+        <div class="tag">Équipe</div>
+        <h4>Écran Pilotes</h4>
+        <p>L'admin sécurisation crée, modifie, désactive ses pilotes et voit, pour chacun, dossiers attribués et traités.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>KP-DF-02</span><span class="ticks"></span><span class="num">10 / 12</span></div>
+</section>
+
+<!-- ================================================================ 07 DASHBOARD -->
+<section class="page">
+  <div class="strip"><span>KynPilote · <b>Description fonctionnelle</b></span><span>07 — Tableau de bord</span></div>
+  <div class="chap"><div class="n">07</div><div><div class="k">Le radar</div><h2>Tableau de bord <i>&amp; cycle de vie</i></h2></div></div>
+
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">Le ruban des jours</h3>
+      <p>Une capsule par date (trois semaines avant, une après) : sa hauteur = le nombre de dossiers, remplie de ce qui est traité, à l'heure, orange et rouge. On voit d'un regard ce que chaque jour est devenu, même passé.</p>
+      <svg viewBox="0 0 80 26" width="80mm" height="26mm" style="display:block;margin:3mm 0">
+        <g>
+          <rect x="1" y="6" width="6" height="20" rx="3" fill="#16a34a"/>
+          <rect x="9" y="3" width="6" height="23" rx="3" fill="#16a34a"/>
+          <rect x="17" y="8" width="6" height="18" rx="3" fill="#16a34a"/><rect x="17" y="8" width="6" height="5" rx="3" fill="#e11d48"/>
+          <rect x="25" y="2" width="6" height="24" rx="3" fill="#16a34a"/>
+          <rect x="33" y="5" width="6" height="21" rx="3" fill="#16a34a"/><rect x="33" y="5" width="6" height="7" rx="3" fill="#f59e0b"/>
+          <rect x="41" y="1" width="6" height="25" rx="3" fill="#3b66f5"/><rect x="41" y="1" width="6" height="9" rx="3" fill="#f59e0b"/>
+          <rect x="49" y="7" width="6" height="19" rx="3" fill="#3b66f5"/>
+          <rect x="57" y="10" width="6" height="16" rx="3" fill="#cbd5e1"/>
+          <rect x="65" y="12" width="6" height="14" rx="3" fill="#cbd5e1"/>
+          <rect x="73" y="16" width="6" height="10" rx="3" fill="#e5e0d2"/>
+        </g>
+        <polygon points="44,0 41.5,-2 46.5,-2" fill="#ff5a1f"/>
+      </svg>
+      <h3>Les compteurs à traiter</h3>
+      <ul class="dash">
+        <li>en retard / bientôt en retard ;</li>
+        <li>sans pilote sécurisation, sans pilote J ;</li>
+        <li>Cellule plani «&nbsp;Ouvert&nbsp;» (colonnes J-1 à remplir) ;</li>
+        <li>non sécurisés (État final vide).</li>
+      </ul>
+      <p>Un calendrier permet d'ouvrir n'importe quel jour : ses dossiers, les retards d'abord, filtrables par délai.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Le cycle de vie d'un dossier</h3>
+      <p>Un clic sur l'ID ouvre sa fiche complète :</p>
+      <ul class="dash">
+        <li><b>La road map</b> : Import → Sécurisation → J-1 → J → J+1, chaque étape avec sa date et ses colonnes ;</li>
+        <li><b>Les pilotes</b> : principal d'abord, puis ceux qui l'ont rejoint, et tous ceux qui ont modifié quelque chose (nombre de modifications, dernière action) ;</li>
+        <li><b>Les mails</b> envoyés avec leur réponse et leur objet ;</li>
+        <li><b>L'historique</b> complet : création, données reçues ou modifiées par un fichier (ancienne → nouvelle valeur), saisies, drapeaux, dispatch, annulation.</li>
+      </ul>
+      <div class="note"><b>Rien ne se perd :</b> chaque valeur remplacée reste lisible dans l'historique, avec son auteur et son heure.</div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:7mm">Une journée type, pour un dossier du jour J</h3>
+  <table class="t">
+    <thead><tr><th style="width:24mm">Quand</th><th style="width:36mm">Qui</th><th>Quoi</th></tr></thead>
+    <tbody>
+      <tr><td><b>La veille</b></td><td>Admin sécurisation</td><td>Injecte le fichier global puis les fichiers 1-2-3 (autant de mises à jour que nécessaire), lance le dispatch.</td></tr>
+      <tr><td><b>La veille</b></td><td>Pilotes sécurisation</td><td>Reçoivent leur «&nbsp;Nouvelle mission&nbsp;», traitent leurs dossiers jusqu'à l'État final.</td></tr>
+      <tr><td><b>J-1</b></td><td>Admin</td><td>Importe le fichier principal ; les absents des fichiers sécu passent en NA. Ouvre la Cellule plani des dossiers à replanifier.</td></tr>
+      <tr><td><b>J-1 · J</b></td><td>Tous</td><td>Bouclier ambre puis rouge sur les dossiers encore non sécurisés.</td></tr>
+      <tr><td><b>J</b></td><td>Pilotes J</td><td>Prennent ou rejoignent leurs dossiers, remplissent J-1 (si ouvert), J et J+1.</td></tr>
+      <tr><td><b>J+1 00:00</b></td><td>—</td><td>Les dossiers non clôturés passent en orange.</td></tr>
+      <tr><td><b>J+1 12:00</b></td><td>—</td><td>Ceux qui restent passent en rouge : le tableau de bord les montre en premier.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="foot"><span>KP-DF-02</span><span class="ticks"></span><span class="num">11 / 12</span></div>
+</section>
+
+<!-- ================================================================ 08 ADMIN + FAQ -->
+<section class="page">
+  <div class="strip"><span>KynPilote · <b>Description fonctionnelle</b></span><span>08 — Administration &amp; mémo</span></div>
+  <div class="chap"><div class="n">08</div><div><div class="k">Check-list</div><h2>Administration <i>&amp; mémo</i></h2></div></div>
+
+  <div class="grid3">
+    <div class="card"><div class="tag">Admin</div><h4>Colonnes &amp; valeurs</h4><p>Créer les colonnes J-1 / J / J+1, leur type, leur ordre, les valeurs de chaque liste ; désactiver sans perdre l'historique.</p></div>
+    <div class="card"><div class="tag">Admin sécu</div><h4>Colonnes sécurisation</h4><p>Choisir les colonnes des fichiers sécurisation visibles, et les listes de la section Sécurisation.</p></div>
+    <div class="card"><div class="tag">Admin</div><h4>Utilisateurs</h4><p>Créer les comptes, choisir le rôle, changer un mot de passe, désactiver un compte.</p></div>
+  </div>
+
+  <h3>Questions fréquentes</h3>
+  <table class="t">
+    <tbody>
+      <tr><td style="width:40%"><b>Un dossier n'a aucun drapeau.</b></td><td>Ses 4 colonnes de détection sont vides : il n'est généralement dans aucun fichier sécurisation (État final = NA). Injectez le fichier global du jour.</td></tr>
+      <tr><td><b>J'ai réinjecté une mise à jour : des doublons ?</b></td><td>Non. Le même EPS (même écrit autrement) met à jour le même dossier.</td></tr>
+      <tr><td><b>Une cellule vide a-t-elle effacé une valeur ?</b></td><td>Jamais dans un fichier sécurisation. Dans le fichier principal, la cellule vide reflète le nouveau fichier ; l'ancienne valeur reste dans l'historique.</td></tr>
+      <tr><td><b>Je ne peux pas changer la Cellule plani.</b></td><td>Normal pour un pilote J : elle est décidée par l'admin.</td></tr>
+      <tr><td><b>Je ne peux pas saisir sur un dossier.</b></td><td>Il n'est pas à vous : prenez-le ou rejoignez-le via la colonne Pilote.</td></tr>
+      <tr><td><b>Les colonnes J-1 sont grisées.</b></td><td>La Cellule plani est «&nbsp;Planifié&nbsp;» : elles s'ouvrent quand elle passe à «&nbsp;Ouvert&nbsp;».</td></tr>
+      <tr><td><b>Un fichier était faux.</b></td><td>Fichiers injectés → Annuler, puis réinjecter le bon.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Glossaire express</h3>
+  <div class="grid2 gloss" style="gap:2mm 8mm;font-size:8.8pt">
+    <p><b>EPS / ID Externe</b> — identifiant unique d'un dossier.</p>
+    <p><b>J</b> — date d'intervention du dossier.</p>
+    <p><b>État final</b> — résultat de la sécurisation.</p>
+    <p><b>Hors sécu</b> — absent des fichiers sécurisation (NA).</p>
+    <p><b>Cellule plani</b> — «&nbsp;Planifié&nbsp;» ou «&nbsp;Ouvert&nbsp;» ; ouvre J-1.</p>
+    <p><b>Clôturé</b> — toutes ses colonnes utiles sont remplies.</p>
+  </div>
+
+  <div style="position:absolute;left:18mm;right:18mm;bottom:22mm;background:var(--ink);color:#c9d2f5;border-radius:4mm;padding:5mm 6mm;display:flex;justify-content:space-between;align-items:center">
+    <div><div style="font:600 6.6pt var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--signal)">Fin du plan de vol</div><div style="font:400 19pt/1.1 var(--serif);color:#fff;margin-top:1mm">Bon vol avec <i style="color:#7dd3fc">KynPilote</i>.</div></div>
+    <div style="font:500 7pt var(--mono);letter-spacing:.16em;text-align:right;line-height:1.8">KP-DF-02 · V2.0<br>01 · 12 · 2026</div>
+  </div>
+
+  <div class="foot"><span>KP-DF-02</span><span class="ticks"></span><span class="num">12 / 12</span></div>
+</section>
+
+</body>
+</html>
