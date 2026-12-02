@@ -13,10 +13,12 @@ import { useTilt } from "@/shared/hooks/useTilt";
 import { dossierService } from "@/shared/services/dossierService";
 import { secService } from "@/shared/services/secService";
 import type { FacetValue, ImportResult, SecSource } from "@/shared/types";
-import { formatDateTime, formatRelative, tomorrow } from "@/shared/utils/date";
+import { formatDate, formatDateTime, formatRelative } from "@/shared/utils/date";
 
 interface GlobalImportCardProps {
   source: SecSource | undefined;
+  /** Date of the dossiers (chosen once for every sécurisation file of the page). */
+  date: string;
   onImported: () => void;
 }
 
@@ -24,12 +26,11 @@ interface GlobalImportCardProps {
  * Option 2: the global file (every dossier of the day). Each dossier gets its flags right away
  * (Type de commande, Score client, Motif de sécurisation, Gardé en Main).
  */
-export function GlobalImportCard({ source, onImported }: GlobalImportCardProps) {
+export function GlobalImportCard({ source, date, onImported }: GlobalImportCardProps) {
   const toast = useToast();
   const { byCode } = useFlags();
   const tilt = useTilt<HTMLDivElement>(3);
   const [file, setFile] = useState<File | null>(null);
-  const [date, setDate] = useState(tomorrow());
   const [phase, setPhase] = useState<UploadPhase>("idle");
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -92,11 +93,9 @@ export function GlobalImportCard({ source, onImported }: GlobalImportCardProps) 
             </div>
 
             <div className="mb-4 flex flex-wrap items-center gap-3">
-              <label className="flex h-10 items-center gap-2 rounded-xl bg-white px-3 text-sm ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-500">
-                <CalendarDays className="size-4 text-brand-500" />
-                <span className="text-slate-500">Date des dossiers</span>
-                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="bg-transparent font-mono text-sm text-slate-900 outline-none" />
-              </label>
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-50 px-2.5 text-xs font-semibold text-brand-800 ring-1 ring-brand-100">
+                <CalendarDays className="size-3.5 text-brand-500" /> Dossiers du {formatDate(date)}
+              </span>
               {last && (
                 <span className="inline-flex items-center gap-2 text-xs text-slate-500" title={formatDateTime(last.importedAt)}>
                   <FileSpreadsheet className="size-4 text-emerald-600" />
@@ -108,7 +107,7 @@ export function GlobalImportCard({ source, onImported }: GlobalImportCardProps) 
             <FileDropzone file={file} onFile={setFile} phase={phase} progress={progress} />
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-slate-500">Les fichiers s’additionnent : les dossiers déjà importés restent, les nouveaux s’ajoutent, une cellule vide n’efface jamais une valeur. Drapeaux modifiés à la main conservés.</p>
+              <p className="text-xs text-slate-500">Même EPS à la même date : mis à jour ; à une autre date : nouvelle version. Les fichiers s’additionnent : les dossiers déjà importés restent, les nouveaux s’ajoutent, une cellule vide n’efface jamais une valeur. Drapeaux modifiés à la main conservés.</p>
               <Button1 onClick={upload} disabled={!file} loading={phase !== "idle"} rightIcon={phase === "idle" && <ArrowRight />}>
                 Importer le fichier global
               </Button1>

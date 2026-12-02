@@ -22,11 +22,17 @@ import java.util.List;
  * @param contributors  everyone who works / worked on the dossier: pilots who took or joined it and anyone
  *                      who changed something, with what they did
  * @param secuAlert     sécurisation still missing: J_MINUS_1 (appointment tomorrow), J (today), null otherwise
+ * @param versions      every version of the same EPS (one per date), oldest date first, this one included
  */
 public record DossierTimelineResponse(Long id, String idExterne, LocalDate date, LocalDateTime createdAt,
                                       LocalDateTime updatedAt, List<Stage> stages, int edits, List<Event> events,
                                       List<Mail> mails, String delay, boolean planification, boolean horsSecu,
-                                      List<Assignee> assignees, List<Contributor> contributors, String secuAlert) {
+                                      List<Assignee> assignees, List<Contributor> contributors, String secuAlert,
+                                      List<Version> versions) {
+
+    /** One version of the EPS: the dossier of one date. */
+    public record Version(Long id, LocalDate date, String delay, boolean current) {
+    }
 
     /** @param status DONE, CURRENT (last stage reached) or PENDING */
     public record Stage(String key, String label, String status, LocalDateTime at, String detail, List<StageField> fields) {

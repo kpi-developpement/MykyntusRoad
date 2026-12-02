@@ -64,14 +64,14 @@ public class ImportService {
      * Sécurisation file 1, 2 or 3 (columns stored apart, "S1::...") or the global file (slot 0, "G::..."):
      * the global file holds every dossier of the day with the flag columns.
      *
-     * @param forcedDate optional date applied to the dossiers (global file only)
+     * @param forcedDate date of the dossiers (chosen at import): the same EPS on another date is another dossier
      */
     @Transactional
     public ImportResultResponse importSecurisation(int slot, MultipartFile file, LocalDate forcedDate, String username) {
         if (slot < 0 || slot > 3) {
             throw ApiException.badRequest("Fichier sécurisation inconnu : " + slot);
         }
-        return importFile(file, DataSource.secSlot(slot), slot == 0 ? forcedDate : null, username);
+        return importFile(file, DataSource.secSlot(slot), forcedDate, username);
     }
 
     @Transactional(readOnly = true)
@@ -117,10 +117,12 @@ public class ImportService {
         List<String> warnings = new ArrayList<>(sheet.warnings());
         List<String> newColumns = registerColumns(headers, source);
 
-        // rows matched by identifier whatever its case / stray spaces: a re-injected (updated) file
-        // updates the dossiers already known instead of creating new ones
+        // a dossier = EPS (whatever its case / stray spaces) + date: a re-injected (updated) file updates the
+        // dossiers of the same date; the same EPS on another date is a new version, the earlier one is kept
+        LocalDate today = LocalDate.now();
         Map<String, ParsedSheet.ParsedRow> rowsById = new LinkedHashMap<>();
         Map<String, String> idByKey = new HashMap<>();
+        Map<String, LocalDate> dateByKey = new HashMap<>();
         int skipped = 0;
         for (ParsedSheet.ParsedRow row : sheet.rows()) {
             String id = TextUtils.cleanId(row.idExterne());
@@ -129,8 +131,13 @@ public class ImportService {
                 warnings.add("Ligne " + row.lineNumber() + " ignorée : identifiant vide");
                 continue;
             }
-            String key = TextUtils.idKey(id);
+            // date chosen at import, else the date of the row; none at all = the latest version of the EPS
+            LocalDate rowDate = forcedDate != null ? forcedDate : row.date();
+            String key = versionKey(TextUtils.idKey(id), rowDate);
             idByKey.putIfAbsent(key, id);
+            if (rowDate != null) {
+                dateByKey.putIfAbsent(key, rowDate);
+            }
             ParsedSheet.ParsedRow previous = rowsById.get(key);
             if (previous == null) {
                 rowsById.put(key, row);
@@ -142,7 +149,8 @@ public class ImportService {
                 });
                 rowsById.put(key, new ParsedSheet.ParsedRow(row.lineNumber(), row.idExterne(),
                         row.date() != null ? row.date() : previous.date(), merged));
-                warnings.add("Identifiant en double dans le fichier : " + id + " (lignes fusionnées)");
+                warnings.add("Identifiant en double dans le fichier : " + id
+                        + (rowDate == null ? "" : " le " + rowDate.format(DAY)) + " (lignes fusionnées)");
             }
         }
 
@@ -155,36 +163,61 @@ public class ImportService {
 
         int created = 0;
         int updated = 0;
-        LocalDate today = LocalDate.now();
+        int versions = 0;
         List<String> ids = new ArrayList<>(rowsById.keySet());
 
         for (int i = 0; i < ids.size(); i += CHUNK_SIZE) {
             List<String> chunk = ids.subList(i, Math.min(i + CHUNK_SIZE, ids.size()));
-            Map<String, Dossier> existing = dossierRepository.findByIdExterneUpperIn(chunk).stream()
+            Set<String> eps = chunk.stream().map(k -> TextUtils.idKey(idByKey.get(k))).collect(Collectors.toSet());
+            List<Dossier> known = dossierRepository.findByIdExterneUpperIn(eps);
+            Map<String, Dossier> existing = known.stream()
                     .sorted(Comparator.comparing(Dossier::getId))
-                    .collect(Collectors.toMap(d -> TextUtils.idKey(d.getIdExterne()), Function.identity(), (a, b) -> a));
+                    .collect(Collectors.toMap(d -> versionKey(TextUtils.idKey(d.getIdExterne()), d.getDossierDate()),
+                            Function.identity(), (a, b) -> a));
+            // other dates of each EPS (a new date = a new version of the dossier)
+            Map<String, List<LocalDate>> datesByEps = new HashMap<>();
+            known.forEach(d -> datesByEps.computeIfAbsent(TextUtils.idKey(d.getIdExterne()), k -> new ArrayList<>()).add(d.getDossierDate()));
 
             List<Dossier> toSave = new ArrayList<>(chunk.size());
             List<Change> changes = new ArrayList<>(chunk.size());
             List<ImportRow> importRows = new ArrayList<>(chunk.size());
+            Set<Dossier> touched = Collections.newSetFromMap(new IdentityHashMap<>());
             for (String key : chunk) {
                 ParsedSheet.ParsedRow row = rowsById.get(key);
                 String id = idByKey.get(key);
-                LocalDate date = forcedDate != null ? forcedDate : row.date();
-                Dossier dossier = existing.get(key);
+                LocalDate date = dateByKey.get(key);
+                String epsKey = TextUtils.idKey(id);
+                if (date == null) {
+                    // no date in the file nor chosen: the latest version of the EPS, a new dossier of today otherwise
+                    date = datesByEps.getOrDefault(epsKey, List.of()).stream().max(Comparator.naturalOrder()).orElse(today);
+                }
+                String version = versionKey(epsKey, date);
+                Dossier dossier = existing.get(version);
+                if (dossier != null && touched.contains(dossier)) {
+                    // a dated row and an undated row of the same EPS reached the same dossier: one more merge
+                    Map<String, String> more = new LinkedHashMap<>(row.values());
+                    more.keySet().retainAll(headers);
+                    more.values().removeIf(v -> v == null || v.isBlank());
+                    applyValues(dossier.getRawData(), source.getPrefix(), more);
+                    flagService.applyAutomatic(dossier);
+                    continue;
+                }
                 boolean isNew = dossier == null;
+                // the date of a dossier never changes: another date is another version
                 LocalDate previousDate = null;
+                LocalDate otherVersion = null;
                 if (isNew) {
-                    dossier = Dossier.builder().idExterne(id).dossierDate(date != null ? date : today).build();
+                    dossier = Dossier.builder().idExterne(id).dossierDate(date).build();
+                    existing.put(version, dossier);
                     created++;
-                } else {
-                    // only the main file (or a date forced on the global file) decides the dossier date
-                    if ((source == DataSource.MAIN || (source == DataSource.SEC_GLOBAL && forcedDate != null)) && date != null) {
-                        if (!date.equals(dossier.getDossierDate())) {
-                            previousDate = dossier.getDossierDate();
-                        }
-                        dossier.setDossierDate(date);
+                    LocalDate own = date;
+                    otherVersion = datesByEps.getOrDefault(epsKey, List.of()).stream()
+                            .filter(d -> !d.equals(own)).max(Comparator.naturalOrder()).orElse(null);
+                    datesByEps.computeIfAbsent(epsKey, k -> new ArrayList<>()).add(date);
+                    if (otherVersion != null) {
+                        versions++;
                     }
+                } else {
                     dossier.setUpdatedAt(LocalDateTime.now());
                     updated++;
                 }
@@ -200,7 +233,8 @@ public class ImportService {
                 dossier.setCancelled(null);
                 dossier.setLastImport(batch);
                 toSave.add(dossier);
-                changes.add(new Change(dossier, isNew, diff.lines(), diff.modified()));
+                touched.add(dossier);
+                changes.add(new Change(dossier, isNew, diff.lines(), diff.modified(), otherVersion));
                 importRows.add(ImportRow.builder().batch(batch).dossier(dossier).created(isNew)
                         .previousDate(previousDate).previous(isNew ? null : ImportRow.encode(diff.previous())).build());
             }
@@ -217,6 +251,9 @@ public class ImportService {
                     .toList());
         }
 
+        if (versions > 0) {
+            warnings.add(versions + " EPS déjà connu(s) à une autre date : nouvelle version créée, l'ancienne est conservée");
+        }
         batch.setTotalRows(sheet.rows().size());
         batch.setCreatedRows(created);
         batch.setUpdatedRows(updated);
@@ -227,8 +264,15 @@ public class ImportService {
                 headers, newColumns, warnings);
     }
 
+    private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    /** EPS (upper case) + date: the key of a dossier. */
+    private static String versionKey(String idKey, LocalDate date) {
+        return idKey + "|" + (date == null ? "latest" : date);
+    }
+
     /** @param modified true when a value already present was changed (not only added) */
-    private record Change(Dossier dossier, boolean created, List<String> diff, boolean modified) {
+    private record Change(Dossier dossier, boolean created, List<String> diff, boolean modified, LocalDate otherVersion) {
     }
 
     /** @param previous replaced values: key -> old value (null = absent before) */
@@ -269,7 +313,8 @@ public class ImportService {
         String detail;
         if (change.created()) {
             type = EventType.CREATED;
-            detail = "Dossier créé par " + origin;
+            detail = "Dossier créé par " + origin + (change.otherVersion() == null ? ""
+                    : " (nouvelle version : ce même EPS existe aussi le " + change.otherVersion().format(DAY) + ")");
         } else if (!change.diff().isEmpty()) {
             // only a change of a value already present counts as a modification
             type = change.modified() ? EventType.IMPORT_UPDATED : EventType.DATA_RECEIVED;

@@ -48,10 +48,41 @@ public class SchemaPatcher implements ApplicationRunner {
                 return;
             }
         }
+        dropSingleEpsUnique();
+        // imports look a dossier up by its EPS whatever its case: upper(id_externe) must be indexed
+        jdbc.execute("CREATE INDEX IF NOT EXISTS idx_dossier_eps_upper ON dossier (upper(id_externe))");
         for (String entry : ENUM_CHECKS) {
             String[] parts = entry.split(":");
             jdbc.execute("ALTER TABLE IF EXISTS " + parts[0] + " DROP CONSTRAINT IF EXISTS " + parts[1]);
         }
         log.info("Enum check constraints removed (enums are validated by the application)");
+    }
+
+    /**
+     * A dossier used to be identified by its EPS alone (unique id_externe). It is now EPS + date (the same EPS
+     * on another date is a new version): the old one-column unique constraint / index is removed.
+     */
+    private void dropSingleEpsUnique() {
+        List<String> constraints = jdbc.queryForList("""
+                SELECT con.conname FROM pg_constraint con
+                JOIN pg_class rel ON rel.oid = con.conrelid
+                JOIN pg_attribute att ON att.attrelid = rel.oid AND att.attnum = con.conkey[1]
+                WHERE rel.relname = 'dossier' AND con.contype = 'u'
+                  AND array_length(con.conkey, 1) = 1 AND att.attname = 'id_externe'""", String.class);
+        for (String name : constraints) {
+            jdbc.execute("ALTER TABLE dossier DROP CONSTRAINT IF EXISTS \"" + name.replace("\"", "") + "\"");
+            log.info("Unique constraint {} on dossier.id_externe removed (dossier = EPS + date)", name);
+        }
+        List<String> indexes = jdbc.queryForList("""
+                SELECT ic.relname FROM pg_index ix
+                JOIN pg_class ic ON ic.oid = ix.indexrelid
+                JOIN pg_class rel ON rel.oid = ix.indrelid
+                JOIN pg_attribute att ON att.attrelid = rel.oid AND att.attnum = ix.indkey[0]
+                WHERE rel.relname = 'dossier' AND ix.indisunique AND NOT ix.indisprimary
+                  AND ix.indnatts = 1 AND att.attname = 'id_externe'""", String.class);
+        for (String name : indexes) {
+            jdbc.execute("DROP INDEX IF EXISTS \"" + name.replace("\"", "") + "\"");
+            log.info("Unique index {} on dossier.id_externe removed (dossier = EPS + date)", name);
+        }
     }
 }

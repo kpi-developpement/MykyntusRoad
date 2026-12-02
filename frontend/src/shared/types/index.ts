@@ -393,6 +393,16 @@ export interface DossierTimeline {
   /** Pilots on the dossier and anyone who changed something. */
   contributors: Contributor[];
   secuAlert: SecuAlert | null;
+  /** Every version of the same EPS (one per date), oldest date first. */
+  versions: DossierVersion[];
+}
+
+/** The dossier of one date for an EPS (same EPS on another date = another version). */
+export interface DossierVersion {
+  id: number;
+  date: string;
+  delay: Delay;
+  current: boolean;
 }
 
 /** Someone who works / worked on a dossier. */

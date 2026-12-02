@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, Columns3, FileSpreadsheet } from "lucide-react";
+import { ArrowRight, CalendarDays, Columns3, FileSpreadsheet } from "lucide-react";
 import { Button1 } from "@/shared/components/button/Button1/Button1";
 import { LinkButton } from "@/shared/components/button/LinkButton/LinkButton";
 import { FileDropzone, type UploadPhase } from "@/shared/components/import/FileDropzone/FileDropzone";
@@ -10,16 +10,18 @@ import { Surface } from "@/shared/components/surface/Surface/Surface";
 import { useToast } from "@/shared/components/toast/ToastProvider/ToastProvider";
 import { secService } from "@/shared/services/secService";
 import type { ImportResult, SecSource } from "@/shared/types";
-import { formatDateTime, formatRelative } from "@/shared/utils/date";
+import { formatDate, formatDateTime, formatRelative } from "@/shared/utils/date";
 
 interface SecSlotCardProps {
   source: SecSource;
   index: number;
+  /** Date of the dossiers this file completes (same EPS + this date). */
+  date: string;
   onImported: () => void;
 }
 
 /** One of the 3 sécurisation files: last import, new upload, quick result. */
-export function SecSlotCard({ source, index, onImported }: SecSlotCardProps) {
+export function SecSlotCard({ source, index, date, onImported }: SecSlotCardProps) {
   const toast = useToast();
   const [file, setFile] = useState<File | null>(null);
   const [phase, setPhase] = useState<UploadPhase>("idle");
@@ -33,10 +35,15 @@ export function SecSlotCard({ source, index, onImported }: SecSlotCardProps) {
     setProgress(0);
     setPhase("uploading");
     try {
-      const res = await secService.upload(source.slot, file, (ratio) => {
-        setProgress(ratio);
-        if (ratio >= 1) setPhase("processing");
-      });
+      const res = await secService.upload(
+        source.slot,
+        file,
+        (ratio) => {
+          setProgress(ratio);
+          if (ratio >= 1) setPhase("processing");
+        },
+        date,
+      );
       setResult(res);
       setFile(null);
       toast.success(`Fichier ${source.slot} importé`, `${res.updatedRows} dossiers enrichis · ${res.createdRows} nouveaux`);
@@ -82,6 +89,9 @@ export function SecSlotCard({ source, index, onImported }: SecSlotCardProps) {
           )}
         </div>
 
+        <p className="mb-2 flex items-center gap-1.5 text-xs text-slate-500">
+          <CalendarDays className="size-3.5 text-cyan-600" /> Complète les dossiers du <b className="font-semibold text-slate-700">{formatDate(date)}</b>
+        </p>
         <FileDropzone file={file} onFile={setFile} phase={phase} progress={progress} />
 
         {result && (

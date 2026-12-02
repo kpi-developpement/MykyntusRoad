@@ -2,11 +2,11 @@
 
 import { useId, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Activity, ChevronRight, Crown, History, Mail, PencilLine, ShieldAlert, UserRound, UsersRound } from "lucide-react";
+import { Activity, ChevronRight, Crown, GitBranch, History, Mail, PencilLine, ShieldAlert, UserRound, UsersRound } from "lucide-react";
 import { useDossierTimeline } from "../../../hooks/useDossierTimeline";
-import { SECU_ALERT_LABELS, type Contributor, type DossierTimeline, type FieldSection, type TimelineEvent, type TimelineStage } from "../../../types";
+import { SECU_ALERT_LABELS, type Contributor, type DossierTimeline, type DossierVersion, type FieldSection, type TimelineEvent, type TimelineStage } from "../../../types";
 import { cn } from "../../../utils/cn";
-import { formatDateTime, formatRelative } from "../../../utils/date";
+import { formatDate, formatDateTime, formatRelative } from "../../../utils/date";
 import { SECTION_THEME, stageTheme } from "../../../utils/sectionTheme";
 import { Alert1 } from "../../alert/Alert1/Alert1";
 import { Avatar1 } from "../../avatar/Avatar1/Avatar1";
@@ -31,7 +31,9 @@ const isMailEvent = (e: TimelineEvent) => !!e.field && /mail/i.test(e.field);
 
 /** Full life cycle of a dossier: where it is, every step (click = its columns), the history by service. */
 export function DossierLifecycle({ dossierId }: { dossierId: number }) {
-  const { timeline, error, loading } = useDossierTimeline(dossierId);
+  // another version of the same EPS (another date) can be shown in place
+  const [viewId, setViewId] = useState(dossierId);
+  const { timeline, error, loading } = useDossierTimeline(viewId);
   const [stage, setStage] = useState<TimelineStage | null>(null);
   const reduce = useReducedMotion();
 
@@ -49,6 +51,7 @@ export function DossierLifecycle({ dossierId }: { dossierId: number }) {
 
   return (
     <div className="space-y-6">
+      {timeline.versions?.length > 1 && <VersionStrip versions={timeline.versions} onSelect={setViewId} />}
       <section className="surface rounded-2xl p-4">
         <StageTrack stages={timeline.stages} onSelect={setStage} />
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -333,5 +336,42 @@ function Stat({ icon, label, value, highlight }: { icon: React.ReactNode; label:
       </p>
       <p className="mt-0.5 truncate font-display text-sm font-semibold">{value}</p>
     </div>
+  );
+}
+
+const VERSION_DOT: Record<string, string> = {
+  DONE: "bg-emerald-500",
+  ON_TIME: "bg-sky-500",
+  SOON: "bg-amber-500",
+  LATE: "bg-rose-500",
+  CANCELLED: "bg-slate-300",
+};
+
+/** The same EPS on other dates: one chip per version, click = its life cycle. */
+function VersionStrip({ versions, onSelect }: { versions: DossierVersion[]; onSelect: (id: number) => void }) {
+  return (
+    <section className="rounded-2xl bg-linear-to-r from-night to-brand-800 p-3 text-white">
+      <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] tracking-[0.2em] text-brand-200 uppercase">
+        <GitBranch className="size-3.5 text-sky-300" /> {versions.length} versions de cet EPS
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {versions.map((v, i) => (
+          <button
+            key={v.id}
+            type="button"
+            onClick={() => onSelect(v.id)}
+            aria-current={v.current ? "true" : undefined}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
+              v.current ? "bg-white text-brand-900" : "bg-white/10 text-white hover:bg-white/20",
+            )}
+          >
+            <span className={cn("size-1.5 rounded-full", VERSION_DOT[v.delay] ?? "bg-slate-300")} />
+            <span className="font-mono text-[10px] opacity-60">v{i + 1}</span>
+            {formatDate(v.date)}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

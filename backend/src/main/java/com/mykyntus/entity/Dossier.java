@@ -10,12 +10,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** One line of the imported file = one dossier, identified by "Ordre de travail: ID Externe". */
+/**
+ * One line of the imported file = one dossier, identified by its EPS ("Ordre de travail: ID Externe")
+ * AND its date: the same EPS on another date is a new version of the dossier, the earlier one is kept.
+ */
 @Entity
 @Table(name = "dossier", indexes = {
         @Index(name = "idx_dossier_date", columnList = "dossierDate"),
-        @Index(name = "idx_dossier_assigned", columnList = "assignedTo")
-})
+        @Index(name = "idx_dossier_assigned", columnList = "assignedTo"),
+        @Index(name = "idx_dossier_id_externe", columnList = "idExterne")
+}, uniqueConstraints = @UniqueConstraint(name = "uk_dossier_eps_date", columnNames = {"idExterne", "dossierDate"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -28,7 +32,7 @@ public class Dossier {
     private Long id;
 
     /** Ordre de travail: ID Externe (ex: EPS-0022050200). */
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, length = 100)
     private String idExterne;
 
     @Column(nullable = false)

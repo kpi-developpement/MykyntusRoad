@@ -105,7 +105,17 @@ public class DossierTimelineService {
         return new DossierTimelineResponse(dossier.getId(), dossier.getIdExterne(), dossier.getDossierDate(),
                 dossier.getCreatedAt(), dossier.getUpdatedAt(), stages, edits, history,
                 mails(dossier, fields, values, names), DossierProgressService.delay(dossier).name(), open,
-                dossier.isHorsSecu(), assignees, contributors(dossier, events, users, names), secuAlert);
+                dossier.isHorsSecu(), assignees, contributors(dossier, events, users, names), secuAlert,
+                versions(dossier));
+    }
+
+    /** Every dossier of the same EPS (one per date). */
+    private List<DossierTimelineResponse.Version> versions(Dossier dossier) {
+        return dossierRepository.findByIdExterneUpperIn(Set.of(TextUtils.idKey(dossier.getIdExterne()))).stream()
+                .sorted(Comparator.comparing(Dossier::getDossierDate))
+                .map(d -> new DossierTimelineResponse.Version(d.getId(), d.getDossierDate(),
+                        DossierProgressService.delay(d).name(), d.getId().equals(dossier.getId())))
+                .toList();
     }
 
     /**

@@ -6,7 +6,6 @@ import { ArrowRight, CalendarDays, CloudUpload, Columns3, Fingerprint, History, 
 import { Alert1 } from "@/shared/components/alert/Alert1/Alert1";
 import { Button1 } from "@/shared/components/button/Button1/Button1";
 import { Card1 } from "@/shared/components/card/Card1/Card1";
-import { Input1 } from "@/shared/components/input/Input1/Input1";
 import { PageHeader } from "@/shared/components/layout/PageHeader/PageHeader";
 import { Surface } from "@/shared/components/surface/Surface/Surface";
 import { Switch1 } from "@/shared/components/switch/Switch1/Switch1";
@@ -14,6 +13,7 @@ import { useToast } from "@/shared/components/toast/ToastProvider/ToastProvider"
 import { importService } from "@/shared/services/importService";
 import type { ImportBatch, ImportResult } from "@/shared/types";
 import { tomorrow } from "@/shared/utils/date";
+import { DatePickerField } from "@/shared/components/filters/DatePickerField/DatePickerField";
 import { ImportResultCard } from "@/shared/components/import/ImportResultCard/ImportResultCard";
 import { ImportTimeline } from "@/shared/components/import/ImportTimeline/ImportTimeline";
 import { FileDropzone, type UploadPhase } from "@/shared/components/import/FileDropzone/FileDropzone";
@@ -103,7 +103,7 @@ export function ImportPage() {
                     <AnimatePresence initial={false}>
                       {forceDate && (
                         <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                          <Input1 type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-4 w-56" aria-label="Date des dossiers" />
+                          <DatePickerField value={date} onChange={setDate} className="mt-4 w-full sm:w-auto sm:min-w-[22rem]" />
                         </motion.div>
                       )}
                     </AnimatePresence>
