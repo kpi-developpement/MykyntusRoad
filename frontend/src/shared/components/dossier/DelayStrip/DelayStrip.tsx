@@ -10,6 +10,15 @@ import { DELAY_TONE } from "../../../utils/delayTone";
 
 const SHOWN: Delay[] = ["LATE", "SOON", "ON_TIME", "DONE", "CANCELLED"];
 
+/** Under the cursor a chip takes the colour of its delay (fades in, nothing is laid out again). */
+const HOVER: Record<string, string> = {
+  LATE: "hover:bg-red-50 hover:text-red-700 hover:ring-red-200",
+  SOON: "hover:bg-orange-50 hover:text-orange-700 hover:ring-orange-200",
+  ON_TIME: "hover:bg-sky-50 hover:text-sky-800 hover:ring-sky-200",
+  DONE: "hover:bg-emerald-50 hover:text-emerald-700 hover:ring-emerald-200",
+  CANCELLED: "hover:bg-slate-100 hover:text-slate-700 hover:ring-slate-300",
+};
+
 /**
  * Delay counters of the current table: red = after J+1 12:00, orange = J+1 morning, green = closed.
  * Click one to filter the table on it (several = any of them).
@@ -56,14 +65,23 @@ export function DelayStrip({ grid }: { grid: DossierGrid }) {
               onClick={() => toggle(d)}
               title={`${DELAY_LABELS[d]} · ${n} dossier(s)`}
               className={cn(
-                "flex h-9 shrink-0 items-center gap-2 rounded-xl px-2.5 ring-1 ring-inset transition-[box-shadow,background-color] duration-200",
-                on ? cn(tone ? tone.chip : "bg-slate-100 text-slate-700 ring-slate-300", "ring-2") : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300",
+                "group/chip flex h-9 shrink-0 items-center gap-2 rounded-xl px-2.5 ring-1 ring-inset",
+                "transition-[translate,rotate,box-shadow,background-color,color] duration-300 ease-out-expo",
+                "hover:-translate-y-0.5 hover:-rotate-1 hover:shadow-[0_10px_20px_-12px_rgb(15_23_42/0.45)] active:translate-y-0",
+                on ? cn(tone ? tone.chip : "bg-slate-100 text-slate-700 ring-slate-300", "ring-2") : cn("bg-white text-slate-600 ring-slate-200", HOVER[d]),
                 n === 0 && !on && "opacity-55",
               )}
             >
-              <span className={cn("size-2 rounded-full", tone ? tone.dot : "bg-slate-400")} />
+              <span
+                className={cn(
+                  "size-2 rounded-full transition-transform duration-500 ease-spring group-hover/chip:scale-150",
+                  tone ? tone.dot : "bg-slate-400",
+                )}
+              />
               <span className="text-xs font-semibold">{DELAY_LABELS[d]}</span>
-              <span className="rounded-md bg-slate-900/5 px-1.5 font-mono text-[11px] font-bold tabular-nums">{n}</span>
+              <span className="rounded-md bg-slate-900/5 px-1.5 font-mono text-[11px] font-bold tabular-nums transition-transform duration-300 ease-out-expo group-hover/chip:scale-110">
+                {n}
+              </span>
             </button>
           );
         })}

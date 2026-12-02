@@ -13,6 +13,7 @@ import { IconButton } from "../../button/IconButton/IconButton";
 import { LiveDot } from "../../feedback/LiveDot/LiveDot";
 import { FlagLegendButton } from "../../flag/FlagLegend/FlagLegend";
 import { DropdownMenu } from "../../menu/DropdownMenu/DropdownMenu";
+import { cn } from "../../../utils/cn";
 
 export function Topbar() {
   const { nav, setMobileOpen, setPaletteOpen, toggleCollapsed } = useLayout();
@@ -37,8 +38,8 @@ export function Topbar() {
             <span className="hidden font-mono text-[11px] whitespace-nowrap text-slate-400 sm:inline">{current.section.title}</span>
             <span className="hidden h-3.5 w-px rotate-12 bg-slate-300 sm:inline" />
             <span className="flex min-w-0 items-center gap-2 font-semibold text-[#14213D]">
-              <span className="grid size-7 shrink-0 place-items-center rounded-[10px] bg-[#EEF2F8] text-[#2F6BFF] shadow-[-3px_-3px_6px_#fff,3px_3px_8px_rgb(100_116_160/0.25)]">
-                <CurrentIcon className="size-3.5" />
+              <span className="group/crumb grid size-7 shrink-0 place-items-center rounded-[10px] bg-[#EEF2F8] text-[#2F6BFF] shadow-[-3px_-3px_6px_#fff,3px_3px_8px_rgb(100_116_160/0.25)]">
+                <CurrentIcon className="size-3.5 transition-transform duration-500 ease-spring group-hover/crumb:-rotate-12 group-hover/crumb:scale-115" />
               </span>
               <span className="truncate">{current.item.label}</span>
             </span>
@@ -66,19 +67,21 @@ export function Topbar() {
           <LiveDot /> Synchronisé
         </span>
 
-        <div className="hidden h-10 items-center gap-2 rounded-[14px] bg-white/70 px-3 text-xs font-medium whitespace-nowrap text-slate-600 xl:flex">
-          <CalendarDays className="size-4 text-[#2F6BFF]" />
+        <div className="group/date hidden h-10 items-center gap-2 rounded-[14px] bg-white/70 px-3 text-xs font-medium whitespace-nowrap text-slate-600 transition-[translate,box-shadow,color] duration-300 ease-out-expo hover:-translate-y-px hover:text-slate-900 hover:shadow-[0_10px_22px_-14px_rgb(37_72_234/0.5)] xl:flex">
+          <CalendarDays className="size-4 text-[#2F6BFF] transition-transform duration-500 ease-spring group-hover/date:-rotate-12 group-hover/date:scale-110" />
           <span className="first-letter:uppercase">{formatDateLong(today())}</span>
         </div>
 
         <button
           onClick={(e) => setMenuAnchor(menuAnchor ? null : e.currentTarget)}
-          className="flex items-center gap-2 rounded-[14px] p-1 pr-2 transition-colors hover:bg-white/80"
+          className="group/user flex items-center gap-2 rounded-[14px] p-1 pr-2 transition-[translate,background-color,box-shadow] duration-300 ease-out-expo hover:-translate-y-px hover:bg-white hover:shadow-[0_10px_22px_-14px_rgb(37_72_234/0.5)]"
           aria-label="Menu utilisateur"
         >
-          <Avatar1 name={name} size="sm" />
+          <span className="rounded-full ring-2 ring-transparent transition-[box-shadow] duration-300 group-hover/user:ring-brand-200">
+            <Avatar1 name={name} size="sm" />
+          </span>
           <span className="hidden max-w-32 truncate text-sm font-medium text-slate-700 sm:inline">{name}</span>
-          <ChevronDown className="size-4 text-slate-400" />
+          <ChevronDown className={cn("size-4 text-slate-400 transition-transform duration-300 ease-out-expo group-hover/user:translate-y-0.5", menuAnchor && "rotate-180")} />
         </button>
         <DropdownMenu
           anchor={menuAnchor}

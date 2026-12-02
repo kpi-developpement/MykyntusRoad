@@ -28,7 +28,8 @@ function pageList(current: number, total: number): Array<number | "…"> {
 export function Pagination1({ page, size, totalPages, totalElements, onPageChange, onSizeChange, sizes = [25, 50, 100, 200], unit = "dossiers" }: Pagination1Props) {
   const from = totalElements === 0 ? 0 : page * size + 1;
   const to = Math.min((page + 1) * size, totalElements);
-  const nav = "grid size-8 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:pointer-events-none disabled:opacity-30";
+  const nav =
+    "group/nav grid size-8 place-items-center rounded-lg text-slate-500 transition-[translate,background-color,color,box-shadow] duration-300 ease-out-expo hover:-translate-y-px hover:bg-white hover:text-brand-700 hover:shadow-[0_8px_18px_-12px_rgb(37_72_234/0.55)] active:scale-95 disabled:pointer-events-none disabled:opacity-30 [&_svg]:transition-transform [&_svg]:duration-300";
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-slate-500">
@@ -56,7 +57,7 @@ export function Pagination1({ page, size, totalPages, totalElements, onPageChang
       </div>
       <div className="flex items-center gap-1">
         <button className={nav} disabled={page <= 0} onClick={() => onPageChange(page - 1)} aria-label="Page précédente">
-          <ChevronLeft className="size-4" />
+          <ChevronLeft className="size-4 group-hover/nav:-translate-x-0.5" />
         </button>
         {pageList(page, totalPages).map((p, i) =>
           p === "…" ? (
@@ -69,8 +70,10 @@ export function Pagination1({ page, size, totalPages, totalElements, onPageChang
               onClick={() => onPageChange(p)}
               aria-current={p === page ? "page" : undefined}
               className={cn(
-                "h-8 min-w-8 rounded-lg px-2 font-semibold tabular-nums transition-all",
-                p === page ? "bg-brand-600 text-white shadow-glow" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                "h-8 min-w-8 rounded-lg px-2 font-semibold tabular-nums transition-[translate,background-color,color,box-shadow] duration-300 ease-out-expo active:scale-95",
+                p === page
+                  ? "bg-brand-600 text-white shadow-glow"
+                  : "text-slate-600 hover:-translate-y-px hover:bg-white hover:text-brand-700 hover:shadow-[0_8px_18px_-12px_rgb(37_72_234/0.55)]",
               )}
             >
               {p + 1}
@@ -78,7 +81,7 @@ export function Pagination1({ page, size, totalPages, totalElements, onPageChang
           ),
         )}
         <button className={nav} disabled={page + 1 >= totalPages} onClick={() => onPageChange(page + 1)} aria-label="Page suivante">
-          <ChevronRight className="size-4" />
+          <ChevronRight className="size-4 group-hover/nav:translate-x-0.5" />
         </button>
       </div>
     </div>

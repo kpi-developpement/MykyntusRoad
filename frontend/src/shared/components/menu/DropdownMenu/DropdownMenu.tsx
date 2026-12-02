@@ -39,11 +39,13 @@ export function DropdownMenu({ anchor, open, onClose, items, header, align = "en
               }}
               className={cn(
                 "group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors",
-                item.tone === "danger" ? "text-rose-600 hover:bg-rose-50" : "text-slate-700 hover:bg-slate-100",
+                item.tone === "danger" ? "text-rose-600 hover:bg-rose-50" : "text-slate-700 hover:bg-brand-50/70 hover:text-brand-800",
               )}
             >
-              {Icon && <Icon className="size-4 opacity-70 transition group-hover:opacity-100" />}
-              <span className="flex-1">{item.label}</span>
+              {Icon && (
+                <Icon className="size-4 opacity-70 transition-[opacity,transform] duration-500 ease-spring group-hover:scale-115 group-hover:-rotate-6 group-hover:opacity-100" />
+              )}
+              <span className="flex-1 transition-transform duration-300 ease-out-expo group-hover:translate-x-0.5">{item.label}</span>
               {item.hint && <kbd className="text-[10px] font-semibold text-slate-400">{item.hint}</kbd>}
             </button>
           );

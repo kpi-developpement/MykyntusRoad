@@ -57,10 +57,10 @@ export function SecSlotCard({ source, index, date, onImported }: SecSlotCardProp
 
   return (
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.07, ease: [0.16, 1, 0.3, 1] }}>
-      <Surface corners className="flex h-full flex-col rounded-3xl p-5">
+      <Surface corners spotlight className="group/slot flex h-full flex-col rounded-3xl p-5">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-2xl bg-linear-to-br from-cyan-500 to-brand-700 font-display text-lg font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_10px_24px_-10px_rgb(8_145_178/0.7)]">
+            <span className="grid size-11 place-items-center rounded-2xl transition-[rotate,scale] duration-700 ease-spring group-hover/slot:-rotate-6 group-hover/slot:scale-105 bg-linear-to-br from-cyan-500 to-brand-700 font-display text-lg font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_10px_24px_-10px_rgb(8_145_178/0.7)]">
               {source.slot}
             </span>
             <div>

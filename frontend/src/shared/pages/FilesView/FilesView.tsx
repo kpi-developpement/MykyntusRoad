@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { ArchiveRestore, FileSpreadsheet, Files, Search, ShieldCheck, Shuffle, TableProperties, Undo2 } from "lucide-react";
 import { useConfirm } from "../../components/confirm/ConfirmProvider/ConfirmProvider";
+import { FxLayers } from "../../fx/FxLayers";
 import { PageHeader } from "../../components/layout/PageHeader/PageHeader";
 import { useToast } from "../../components/toast/ToastProvider/ToastProvider";
 import { useAuth } from "../../context/AuthContext";
@@ -223,7 +224,8 @@ function FileCard({
   const range = b.firstDate ? (b.firstDate === b.lastDate ? formatDate(b.firstDate) : `${formatDate(b.firstDate)} → ${formatDate(b.lastDate)}`) : "—";
 
   return (
-    <article className={`${styles.card} ${b.rolledBack ? styles.cancelled : ""}`}>
+    <article data-fx="" className={`${styles.card} ${b.rolledBack ? styles.cancelled : ""}`}>
+      <FxLayers size={520} />
       <span className={`${styles.icon} ${main ? styles.iconMain : styles.iconSec}`}>{main ? <FileSpreadsheet /> : <ShieldCheck />}</span>
 
       <div style={{ minWidth: 0 }}>

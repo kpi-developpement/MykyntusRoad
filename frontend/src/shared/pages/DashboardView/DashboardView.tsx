@@ -16,6 +16,7 @@ import { formatDateLong, formatDateTime, toIsoDate, today } from "../../utils/da
 import { fileLinks } from "../FilesView/FilesView";
 import { DayRibbon, dateRange } from "./DayRibbon";
 import styles from "./DashboardView.module.css";
+import { FxLayers } from "../../fx/FxLayers";
 
 /** Counters: three months back, two weeks ahead. Ribbon: three weeks back, one week ahead. */
 const BACK = 90;
@@ -156,7 +157,8 @@ export function DashboardView() {
       </div>
 
       <div className={styles.bento}>
-        <section className={styles.glass} aria-label="Calendrier">
+        <section data-fx="" className={styles.glass} aria-label="Calendrier">
+          <FxLayers size={560} />
           <DayCalendar size="lg" value={selected} onSelect={(d) => setSelected(d)} stats={month} onMonthChange={loadMonth} />
         </section>
 
@@ -170,7 +172,8 @@ export function DashboardView() {
             dispatchLabel={isSecAdmin ? "Redispatcher les non traités" : "Voir les dossiers sans pilote"}
           />
 
-          <section className={styles.glass} aria-label="Retards ouverts">
+          <section data-fx="" className={styles.glass} aria-label="Retards ouverts">
+          <FxLayers size={560} />
             <h2 className={styles.h2}>
               Retards encore ouverts
               <small>{totals.lateDays.length} jour(s)</small>
@@ -192,7 +195,8 @@ export function DashboardView() {
             )}
           </section>
 
-          <section className={styles.glass} aria-label="Derniers fichiers">
+          <section data-fx="" className={styles.glass} aria-label="Derniers fichiers">
+          <FxLayers size={560} />
             <h2 className={styles.h2}>
               Derniers fichiers
               <Link href={isSecAdmin ? "/securisation/fichiers" : "/admin/fichiers"} className={styles.link}>
@@ -276,7 +280,8 @@ function DayPanel({
   ];
 
   return (
-    <section className={styles.glass} aria-label="Jour sélectionné">
+    <section data-fx="" className={styles.glass} aria-label="Jour sélectionné">
+          <FxLayers size={560} />
       <p className={styles.dayTitle}>{formatDateLong(date)}</p>
       <p className={styles.daySummary}>
         {total === 0
