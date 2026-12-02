@@ -22,6 +22,7 @@ import { formatDateLong, tomorrow } from "@/shared/utils/date";
 import { FlagMixBar } from "../../components/dispatch/FlagMixBar";
 import { TransferModal } from "../../components/dispatch/TransferModal";
 import styles from "./SecDispatchPage.module.css";
+import { FxLayers } from "@/shared/fx/FxLayers";
 
 type Mode = "unassigned" | "all";
 
@@ -254,7 +255,8 @@ export function SecDispatchPage({
 
       {/* the flow: what → between whom → how */}
       <div className={styles.flow}>
-        <section className={styles.step} aria-label="Dossiers à répartir">
+        <section data-fx="" className={styles.step} aria-label="Dossiers à répartir">
+          <FxLayers size={520} />
           <div className={styles.stepHead}>
             <span className={styles.stepNum}>1</span>
             <h2 className={styles.stepTitle}>À répartir</h2>
@@ -296,7 +298,8 @@ export function SecDispatchPage({
           <ArrowRight />
         </span>
 
-        <section className={styles.step} aria-label="Pilotes qui reçoivent">
+        <section data-fx="" className={styles.step} aria-label="Pilotes qui reçoivent">
+          <FxLayers size={520} />
           <div className={styles.stepHead}>
             <span className={styles.stepNum}>2</span>
             <h2 className={styles.stepTitle}>Entre qui ?</h2>
@@ -348,7 +351,8 @@ export function SecDispatchPage({
           <ArrowRight />
         </span>
 
-        <section className={styles.step} aria-label="Comment répartir">
+        <section data-fx="" className={styles.step} aria-label="Comment répartir">
+          <FxLayers size={520} />
           <div className={styles.stepHead}>
             <span className={styles.stepNum}>3</span>
             <h2 className={styles.stepTitle}>Comment ?</h2>
@@ -466,7 +470,8 @@ function PilotCard({ load, href, onTransfer, onUnassign }: { load: PiloteLoad; h
   const remaining = load.assigned - load.treated;
   const done = load.assigned ? load.treated / load.assigned : 0;
   return (
-    <div className={cn(styles.card, !load.active && styles.cardInactive)}>
+    <div data-fx="" className={cn(styles.card, !load.active && styles.cardInactive)}>
+      <FxLayers size={360} />
       <div className={styles.cardHead}>
         <Avatar1 name={nameOf(load)} />
         <div style={{ minWidth: 0 }}>

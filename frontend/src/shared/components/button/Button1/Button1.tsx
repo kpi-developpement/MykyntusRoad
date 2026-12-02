@@ -16,7 +16,8 @@ interface Button1Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "sheen text-white bg-linear-to-br from-brand-500 via-brand-600 to-brand-800 shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_8px_22px_-8px_rgb(37_72_234/0.75)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_14px_30px_-10px_rgb(37_72_234/0.85),0_0_0_4px_rgb(59_102_245/0.14)]",
+    // under the cursor an aurora (sky → brand → violet) fades in: a layer painted once, only its opacity changes
+    "sheen isolate before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-linear-to-br before:from-sky-400 before:via-brand-600 before:to-violet-600 before:opacity-0 before:transition-opacity before:duration-500 hover:before:opacity-100 text-white bg-linear-to-br from-brand-500 via-brand-600 to-brand-800 shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_8px_22px_-8px_rgb(37_72_234/0.75)] hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_14px_30px_-10px_rgb(37_72_234/0.85),0_0_0_4px_rgb(59_102_245/0.14)]",
   secondary:
     "bg-white text-slate-700 ring-1 ring-inset ring-slate-200 shadow-soft hover:text-brand-700 hover:ring-brand-200 hover:shadow-[0_10px_24px_-12px_rgb(37_72_234/0.45)]",
   subtle: "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100 hover:bg-brand-100",

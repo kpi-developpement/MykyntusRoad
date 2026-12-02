@@ -44,10 +44,11 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
             aria-selected={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative inline-flex items-center gap-1.5 rounded-lg font-semibold whitespace-nowrap transition-colors duration-200",
+              "relative inline-flex items-center gap-1.5 rounded-lg font-semibold whitespace-nowrap transition-[background-color,color,scale] duration-200",
               "focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:outline-none",
               size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-xs",
-              active ? "text-brand-700" : "text-slate-500 hover:text-slate-900",
+              active ? "text-brand-700" : "text-slate-500 hover:bg-white/60 hover:text-slate-900",
+              "group/seg active:scale-[0.97]",
             )}
           >
             {active && (
@@ -59,7 +60,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
                 <span className="absolute inset-x-3 -bottom-px h-px bg-linear-to-r from-transparent via-sky-400 to-transparent" />
               </motion.span>
             )}
-            {Icon && <Icon className="relative size-3.5" />}
+            {Icon && <Icon className="relative size-3.5 transition-transform duration-500 ease-spring group-hover/seg:-rotate-12 group-hover/seg:scale-110" />}
             <span className="relative">{o.label}</span>
             {o.count !== undefined && (
               <span

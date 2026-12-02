@@ -206,6 +206,47 @@
   outline: none;
 }
 
+/* hover pill: slides in from the left behind the item (transform + opacity, painted once) */
+.item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: linear-gradient(100deg, rgb(47 107 255 / 0.1), rgb(139 124 246 / 0.05) 65%, transparent);
+  opacity: 0;
+  transform: scaleX(0.9);
+  transform-origin: left center;
+  transition:
+    opacity 220ms ease-out,
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.item:hover::before {
+  opacity: 1;
+  transform: none;
+}
+
+.item:hover {
+  color: #14213d;
+}
+
+.item:hover .key {
+  color: #2f6bff;
+}
+
+/* nudge with `translate` (the opening animation of the label uses `transform`) */
+.item:hover .itemLabel {
+  translate: 3px 0;
+}
+
+.open .item .itemLabel {
+  transition:
+    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 22ms + 60ms),
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 22ms + 60ms),
+    translate 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .item:focus-visible .key {
   box-shadow: 0 0 0 2px #2f6bff;
 }
@@ -234,7 +275,8 @@
     4px 5px 10px rgb(100 116 160 / 0.28);
   transition:
     transform 150ms ease-out,
-    box-shadow 200ms ease-out;
+    box-shadow 200ms ease-out,
+    color 200ms ease-out;
 }
 
 .key svg {
@@ -461,6 +503,8 @@
   .label,
   .key,
   .key svg,
+  .item::before,
+  .itemLabel,
   .pin {
     transition: none !important;
   }

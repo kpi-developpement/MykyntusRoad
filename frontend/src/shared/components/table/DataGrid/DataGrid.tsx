@@ -45,7 +45,7 @@ const ANIMATED_ROWS = 20;
 const MINE_ACCENT = "after:absolute after:inset-y-1.5 after:left-0 after:w-[3px] after:rounded-r-full after:bg-emerald-500";
 /** Neon bar on the left of the hovered row. */
 const ROW_ACCENT =
-  "before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-r-full before:bg-linear-to-b before:from-sky-400 before:to-brand-600 before:opacity-0 before:transition-opacity group-hover/row:before:opacity-100";
+  "before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-r-full before:bg-linear-to-b before:from-sky-400 before:to-brand-600 before:opacity-0 before:scale-y-[0.35] before:transition-[opacity,transform] before:duration-300 before:ease-out-expo group-hover/row:before:opacity-100 group-hover/row:before:scale-y-100";
 
 /**
  * Table with sticky header, pinned left columns, grouped headers,

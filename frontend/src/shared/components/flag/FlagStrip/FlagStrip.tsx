@@ -66,7 +66,7 @@ export function FlagStrip({ grid }: { grid: DossierGrid }) {
                 n === 0 && !on && "opacity-55",
               )}
             >
-              <span className={cn("size-2 rounded-full", tone.solid)} />
+              <span className={cn("size-2 rounded-full transition-transform duration-500 ease-spring group-hover:scale-150", tone.solid)} />
               <span className="font-mono text-[11px] font-bold">{f.code}</span>
               <span className="min-w-5 rounded-md bg-slate-900/[0.05] px-1 text-center font-mono text-[10.5px] tabular-nums">{n}</span>
               {/* proportion bar */}

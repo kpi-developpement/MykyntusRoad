@@ -70,11 +70,14 @@ function SectionProgress({ grid, section, showLabel }: { grid: DossierGrid; sect
             onClick={() => toggle(value)}
             aria-pressed={selected}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold ring-1 transition-all duration-200 ease-out-expo",
-              selected ? cn(on, "shadow-[0_8px_18px_-10px_rgb(15_23_42/0.6)]") : "bg-white text-slate-600 ring-slate-200 hover:-translate-y-px hover:ring-slate-300",
+              "group/pf inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold ring-1",
+              "transition-[translate,box-shadow,background-color,color] duration-300 ease-out-expo active:scale-95",
+              selected
+                ? cn(on, "shadow-[0_8px_18px_-10px_rgb(15_23_42/0.6)]")
+                : "bg-white text-slate-600 ring-slate-200 hover:-translate-y-0.5 hover:text-slate-900 hover:shadow-[0_8px_16px_-10px_rgb(15_23_42/0.4)] hover:ring-slate-300",
             )}
           >
-            <Icon className={cn("size-3.5", !selected && dot)} />
+            <Icon className={cn("size-3.5 transition-transform duration-500 ease-spring group-hover/pf:rotate-[24deg] group-hover/pf:scale-115", !selected && dot)} />
             {PROGRESS_LABELS[value]}
             <span className={cn("rounded-full px-1.5 font-mono text-[10px] tabular-nums", selected ? "bg-white/20" : "bg-slate-100 text-slate-500")}>
               {n ?? "…"}
