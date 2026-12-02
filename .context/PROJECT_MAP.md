@@ -1,18 +1,18 @@
 # Project: MykyntusRoad
-_llm_extractor v3.0 · 2026-12-01 10:47 · 25 files · ~14,679 tokens_
+_llm_extractor v3.0 · 2026-12-02 14:44 · 24 files · ~14,797 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Tailwind, TypeScript
-**Files:** tsx 143, java 139, ts 41, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
+**Files:** tsx 145, java 141, ts 42, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
 **Manifests:**
 - `frontend/package.json` — scripts: dev=`next dev -p 3955` | build=`next build` | start=`next start -p 3955` | lint=`eslint` · deps: lucide-react@1.76.0, motion@14.14.0, next@16.4.6, react@19.3.0, react-dom@19.3.0 · devDeps: @tailwindcss/turbopack, @types/node, @types/react, @types/react-dom, eslint, eslint-config-next, tailwindcss, typescript
 
 ### API endpoints
 - **AppFieldController**: GET /api/fields (findAll) · POST /api/fields (create) · PUT /api/fields/{id} (update) · DELETE /api/fields/{id} (delete) · POST /api/fields/{fieldId}/options (addOption) · PUT /api/fields/{fieldId}/options/{optionId} (updateOption) · DELETE /api/fields/{fieldId}/options/{optionId} (deleteOption)
 - **AuthController**: POST /api/auth/login (login) · GET /api/auth/me (me)
-- **DashboardController**: GET /api/dashboard/days (days) · GET /api/batches (batches) · GET /api/batches/{id}/rollback (preview) · POST /api/batches/{id}/rollback (rollback) · GET /api/me/work (work)
+- **DashboardController**: GET /api/dashboard/days (days) · GET /api/batches (batches) · GET /api/batches/{id}/rollback (preview) · POST /api/batches/{id}/rollback (rollback) · GET /api/batches/{id}/restore (restorePreview) · POST /api/batches/{id}/restore (restore) · GET /api/me/work (work)
 - **DossierController**: GET /api/dossiers (table) · POST /api/dossiers/search (search) · POST /api/dossiers/external-ids (externalIds) · POST /api/dossiers/facets (facets) · POST /api/dossiers/stats (stats) · PUT /api/dossiers/{dossierId}/values/{fieldId} (updateValue) · PUT /api/dossiers/{dossierId}/flags (setFlags) · DELETE /api/dossiers/{dossierId}/flags (resetFlags) · POST /api/dossiers/export (export) · GET /api/dossiers/{dossierId}/workers/{team} (workers) · POST /api/dossiers/{dossierId}/workers/{team} (join) · DELETE /api/dossiers/{dossierId}/workers/{team} (leave) · GET /api/dossiers/{dossierId}/timeline (timeline)
 - **FlagController**: GET /api/flags (list) · POST /api/flags (create) · POST /api/flags/recompute (recompute)
 - **ImportController**: POST /api/imports (importFile) · GET /api/imports (history)
@@ -27,7 +27,7 @@ _llm_extractor v3.0 · 2026-12-01 10:47 · 25 files · ~14,679 tokens_
 - pages: `/` · `/ChampsPage/ChampsPage` · `/DashboardView/DashboardView` · `/DashboardView/DayRibbon` · `/DonneesPage/DonneesPage` · `/FilesView/FilesView` · `/ImportPage/ImportPage` · `/LoginPage/LoginPage` · `/PilotePage/PilotePage` · `/SecColumnsPage/SecColumnsPage` · `/SecDispatchPage/SecDispatchPage` · `/SecDispatchPage/SecDispatchRoute` · `/SecImportsPage/SecImportsPage` · `/SecPilotesPage/SecPilotesPage` · `/SecWorkspacePage/SecWorkspacePage` · `/SuiviPage/SuiviPage` · `/SuiviView/SuiviView` · `/UtilisateursPage/UtilisateursPage` · `/admin` · `/admin/champs` · `/admin/dashboard` · `/admin/dispatch` · `/admin/donnees` · `/admin/fichiers` · `/admin/import` · `/admin/planification` · `/admin/suivi` · `/admin/utilisateurs` · `/login` · `/pilote` · `/securisation` · `/securisation/colonnes` · `/securisation/dispatch` · `/securisation/espace` · `/securisation/imports` · `/securisation/pilotes`
 
 ### Data models
-AppField, AppUser, Dossier, DossierEvent, DossierFieldValue, FieldOption, FlagDefinition, ImportBatch, ImportRow, SourceColumn, UserPreference
+AppField, AppUser, DossierEvent, DossierFieldValue, FieldOption, FlagDefinition, ImportBatch, ImportRow, SourceColumn, UserPreference
 
 ## Structure
 ```
@@ -59,11 +59,11 @@ MykyntusRoad/
           mapper/ (1 files omitted)
           repository/ (15 files omitted)
           security/ (3 files omitted)
-          service/ (22 files omitted)
+          service/ (23 files omitted)
           util/ (1 files omitted)
           MykyntusApplication.java
         resources/ (1 files omitted)
-      test/ (10 files omitted)
+      test/ (11 files omitted)
     Dockerfile [omitted]
     pom.xml [omitted]
   docs/description-fonctionnelle/ (1 files omitted)
@@ -82,18 +82,18 @@ MykyntusRoad/
       pilote/ (2 files omitted)
       securisation/ (16 files omitted)
       shared/
-        components/ (94 files omitted)
+        components/ (95 files omitted)
         context/ (2 files omitted)
+        fx/ (2 files omitted)
         hooks/ (11 files omitted)
         pages/ (7 files omitted)
         services/
-          flagService.ts
           importService.ts [sig]
           preferenceService.ts
           secService.ts
           teamService.ts
           userService.ts
-          … +5 files omitted
+          … +6 files omitted
         types/
           index.ts
           navigation.ts [omitted]
@@ -379,6 +379,7 @@ public class DashboardController {
 
     private final DashboardService dashboardService;
     private final BatchService batchService;
+    private final BatchRestoreService restoreService;
 
     @GetMapping("/dashboard/days")
     public List<DashboardService.DayStat> days(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -392,6 +393,12 @@ public class DashboardController {
 
     @PostMapping("/batches/{id}/rollback")
     public BatchSummaryResponse.Preview rollback(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) { … }
+
+    @GetMapping("/batches/{id}/restore")
+    public BatchSummaryResponse.RestorePreview restorePreview(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) { … }
+
+    @PostMapping("/batches/{id}/restore")
+    public BatchSummaryResponse.RestorePreview restore(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) { … }
 
     @GetMapping("/me/work")
     public DashboardService.Work work(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime since,
@@ -772,18 +779,6 @@ import { BrandLoader } from "@/shared/components/layout/BrandLoader/BrandLoader"
 import { homeFor, useAuth } from "@/shared/context/AuthContext";
 
 export default function Home() { … }
-```
-
-### frontend/src/shared/services/flagService.ts
-```ts
-import { api } from "./api";
-import type { Flag, FlagColor } from "../types";
-
-export const flagService = {
-  list: () => api.get<Flag[]>("/api/flags"),
-  recompute: () => api.post<{ checked: number; changed: number }>("/api/flags/recompute"),
-  create: (payload: { code: string; label: string; color: FlagColor }) => api.post<Flag>("/api/flags", payload),
-};
 ```
 
 ### frontend/src/shared/services/importService.ts · signatures only
@@ -1184,6 +1179,7 @@ export type EventType =
   | "FLAGS_CHANGED"
   | "ASSIGNED"
   | "IMPORT_CANCELLED"
+  | "IMPORT_RESTORED"
   | "JOINED"
   | "LEFT";
 export type StageStatus = "DONE" | "CURRENT" | "PENDING";
@@ -1247,6 +1243,14 @@ export interface DossierTimeline {
   assignees: { team: Team; label: string; name: string }[];
   contributors: Contributor[];
   secuAlert: SecuAlert | null;
+  versions: DossierVersion[];
+}
+
+export interface DossierVersion {
+  id: number;
+  date: string;
+  delay: Delay;
+  current: boolean;
 }
 
 export interface Contributor {
@@ -1353,6 +1357,7 @@ export interface BatchSummary {
   rolledBackAt: string | null;
   rolledBackBy: string | null;
   canRollback: boolean;
+  canRestore: boolean;
   dossiers: number;
   done: number;
   late: number;
@@ -1362,6 +1367,17 @@ export interface BatchSummary {
   cancelled: number;
   firstDate: string | null;
   lastDate: string | null;
+}
+
+export interface RestorePreview {
+  id: number;
+  fileName: string;
+  dossiers: number;
+  revived: number;
+  pilots: number;
+  worked: number;
+  columns: number;
+  missing: number;
 }
 
 export interface RollbackPreview {
@@ -1381,4 +1397,4 @@ export interface PilotWork {
 }
 ```
 ## Not included
-- omitted (budget): 327 files — see `[omitted]` in Structure
+- omitted (budget): 333 files — see `[omitted]` in Structure
