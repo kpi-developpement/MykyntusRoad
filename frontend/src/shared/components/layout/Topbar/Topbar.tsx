@@ -24,7 +24,7 @@ export function Topbar() {
   const name = user?.fullName || user?.username || "";
 
   return (
-    <header className="relative z-30 mx-3 mt-3 flex h-14 shrink-0 items-center gap-3 rounded-[20px] border border-white/70 bg-white/55 px-3 text-slate-900 shadow-[inset_0_1px_0_#fff,0_10px_30px_-18px_rgb(20_33_61/0.35)] backdrop-blur-xl sm:px-4 lg:ml-0">
+    <header className="relative z-30 mx-3 mt-3 flex h-14 shrink-0 items-center gap-3 rounded-[20px] border border-white/80 bg-linear-to-b from-white/95 to-white/85 px-3 text-slate-900 shadow-[inset_0_1px_0_#fff,0_10px_30px_-18px_rgb(20_33_61/0.35)] sm:px-4 lg:ml-0">
       <span aria-hidden className="absolute inset-x-6 bottom-0 h-px bg-linear-to-r from-transparent via-[#2F6BFF]/25 to-transparent" />
 
       <IconButton label="Menu" className="lg:hidden" onClick={() => setMobileOpen(true)}>

@@ -10,8 +10,6 @@
   margin-bottom: -28px;
   pointer-events: none;
   background: linear-gradient(180deg, rgb(238 242 248 / 0.8), rgb(238 242 248 / 0));
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent);
   mask-image: linear-gradient(180deg, #000 30%, transparent);
 }

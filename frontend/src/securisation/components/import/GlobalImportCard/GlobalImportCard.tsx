@@ -14,6 +14,7 @@ import { dossierService } from "@/shared/services/dossierService";
 import { secService } from "@/shared/services/secService";
 import type { FacetValue, ImportResult, SecSource } from "@/shared/types";
 import { formatDate, formatDateTime, formatRelative } from "@/shared/utils/date";
+import { FxLayers } from "@/shared/fx/FxLayers";
 
 interface GlobalImportCardProps {
   source: SecSource | undefined;
@@ -77,8 +78,8 @@ export function GlobalImportCard({ source, date, onImported }: GlobalImportCardP
 
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ease: [0.16, 1, 0.3, 1], duration: 0.6 }} className="mb-6">
-      <div ref={tilt} className="tilt surface-pop relative overflow-hidden rounded-[28px]">
-        <span aria-hidden className="tilt-glare" />
+      <div ref={tilt} data-fx="" className="tilt surface-pop relative overflow-hidden rounded-[28px]">
+        <FxLayers size={620} />
         <div className="grid lg:grid-cols-[1.1fr_1fr]">
           {/* left: hero + drop zone */}
           <div className="relative p-6 sm:p-7">

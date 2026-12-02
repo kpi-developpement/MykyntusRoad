@@ -48,6 +48,13 @@ public class ImportRow {
     @Column(columnDefinition = "TEXT")
     private String previous;
 
+    /**
+     * Values removed from the dossier when the file was cancelled (same encoding as {@link #previous}):
+     * what a restore of the file puts back. Null for files cancelled before it was recorded.
+     */
+    @Column(columnDefinition = "TEXT")
+    private String undone;
+
     /** Encodes key -> old value (null = the key did not exist). */
     public static String encode(Map<String, String> previous) {
         if (previous == null || previous.isEmpty()) {
@@ -67,11 +74,19 @@ public class ImportRow {
     }
 
     public Map<String, String> decodePrevious() {
+        return decode(previous);
+    }
+
+    public Map<String, String> decodeUndone() {
+        return decode(undone);
+    }
+
+    private static Map<String, String> decode(String encoded) {
         Map<String, String> map = new LinkedHashMap<>();
-        if (previous == null || previous.isEmpty()) {
+        if (encoded == null || encoded.isEmpty()) {
             return map;
         }
-        for (String entry : previous.split(String.valueOf(ENTRY), -1)) {
+        for (String entry : encoded.split(String.valueOf(ENTRY), -1)) {
             int i = entry.indexOf(SEPARATOR);
             if (i < 0) {
                 map.put(entry, null);

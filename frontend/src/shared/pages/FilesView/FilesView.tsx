@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { FileSpreadsheet, Files, Search, ShieldCheck, Shuffle, TableProperties, Undo2 } from "lucide-react";
+import { ArchiveRestore, FileSpreadsheet, Files, Search, ShieldCheck, Shuffle, TableProperties, Undo2 } from "lucide-react";
 import { useConfirm } from "../../components/confirm/ConfirmProvider/ConfirmProvider";
 import { PageHeader } from "../../components/layout/PageHeader/PageHeader";
 import { useToast } from "../../components/toast/ToastProvider/ToastProvider";
@@ -93,6 +93,49 @@ export function FilesView() {
     [confirm, toast],
   );
 
+  const restore = useCallback(
+    async (b: BatchSummary) => {
+      try {
+        const p = await dashboardService.restorePreview(b.id);
+        const ok = await confirm({
+          title: `Rétablir l'import « ${b.fileName} » ?`,
+          tone: "primary",
+          confirmLabel: "Rétablir le fichier",
+          cancelLabel: "Laisser annulé",
+          description: (
+            <span>
+              Rien n&apos;avait été supprimé : <strong>{p.revived} dossier(s) « Annulé »</strong> reviennent dans les tableaux, le dispatch et les
+              listes des pilotes
+              {p.pilots > 0 && (
+                <>
+                  , <strong>{p.pilots} attribution(s) de pilotes</strong> sont remises comme avant l&apos;annulation
+                </>
+              )}
+              {p.worked > 0 && `, ${p.worked} dossier(s) déjà travaillé(s) gardent toutes leurs saisies`}
+              {p.columns > 0 && `, ${p.columns} dossier(s) retrouvent les colonnes du fichier`}.
+              {p.missing > 0 && (
+                <strong>
+                  {" "}
+                  Pour {p.missing} dossier(s), les colonnes de ce fichier n&apos;avaient pas été gardées : réinjectez le même fichier ensuite (il complète
+                  les mêmes dossiers sans rien effacer).
+                </strong>
+              )}{" "}
+              Un pilote mis sur un dossier depuis l&apos;annulation n&apos;est jamais remplacé.
+            </span>
+          ),
+        });
+        if (!ok) return;
+        const res = await dashboardService.restore(b.id);
+        toast.success("Fichier rétabli", `${res.revived} dossier(s) revenu(s) · ${res.pilots} attribution(s) de pilotes remise(s)`);
+        setState("active");
+        setToken((t) => t + 1);
+      } catch (e) {
+        toast.error("Rétablissement impossible", e instanceof Error ? e.message : undefined);
+      }
+    },
+    [confirm, toast],
+  );
+
   return (
     <>
       <PageHeader
@@ -150,10 +193,10 @@ export function FilesView() {
             <motion.div
               key={b.id}
               initial={reduce ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: b.rolledBack ? 0.6 : 1, y: 0 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ type: "spring", stiffness: 380, damping: 34, delay: Math.min(i, 12) * 0.035 }}
             >
-              <FileCard batch={b} isSecAdmin={isSecAdmin} onCancel={() => cancel(b)} />
+              <FileCard batch={b} isSecAdmin={isSecAdmin} onCancel={() => cancel(b)} onRestore={() => restore(b)} />
             </motion.div>
           ))}
         </div>
@@ -162,7 +205,17 @@ export function FilesView() {
   );
 }
 
-function FileCard({ batch: b, isSecAdmin, onCancel }: { batch: BatchSummary; isSecAdmin: boolean; onCancel: () => void }) {
+function FileCard({
+  batch: b,
+  isSecAdmin,
+  onCancel,
+  onRestore,
+}: {
+  batch: BatchSummary;
+  isSecAdmin: boolean;
+  onCancel: () => void;
+  onRestore: () => void;
+}) {
   const main = b.source === "MAIN";
   const { table, dispatch } = fileLinks(b, isSecAdmin);
   const total = Math.max(b.dossiers, 1);
@@ -234,11 +287,10 @@ function FileCard({ batch: b, isSecAdmin, onCancel }: { batch: BatchSummary; isS
       </div>
 
       <div className={styles.actions}>
-        {!b.rolledBack && (
-          <Link href={table} className={`${styles.action} ${styles.ghost}`}>
-            <TableProperties /> Dossiers
-          </Link>
-        )}
+        {/* a cancelled file too: its dossiers are shown "Annulé" (nothing was deleted) */}
+        <Link href={table} className={`${styles.action} ${styles.ghost}`} title={b.rolledBack ? "Voir les dossiers de ce fichier (annulés)" : undefined}>
+          <TableProperties /> Dossiers
+        </Link>
         {!b.rolledBack && dispatch && b.unassigned + b.onTime + b.soon + b.late > 0 && (
           <Link href={dispatch} className={`${styles.action} ${styles.violet}`} title="Redistribuer les dossiers non traités de ce fichier">
             <Shuffle /> Redispatcher
@@ -247,6 +299,11 @@ function FileCard({ batch: b, isSecAdmin, onCancel }: { batch: BatchSummary; isS
         {b.canRollback && (
           <button type="button" className={`${styles.action} ${styles.danger}`} onClick={onCancel}>
             <Undo2 /> Annuler
+          </button>
+        )}
+        {b.canRestore && (
+          <button type="button" className={`${styles.action} ${styles.restore}`} onClick={onRestore} title="Annulé par erreur ? Tout revient : dossiers, pilotes, saisies">
+            <ArchiveRestore /> Rétablir
           </button>
         )}
       </div>

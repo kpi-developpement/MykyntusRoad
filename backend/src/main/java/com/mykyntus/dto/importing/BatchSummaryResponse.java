@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
 public record BatchSummaryResponse(Long id, String fileName, DataSource source, String importedBy, LocalDateTime importedAt,
                                    int totalRows, int createdRows, int updatedRows, int skippedRows,
                                    boolean rolledBack, LocalDateTime rolledBackAt, String rolledBackBy, boolean canRollback,
+                                   boolean canRestore,
                                    long dossiers, long done, long late, long soon, long onTime, long unassigned, long cancelled,
                                    LocalDate firstDate, LocalDate lastDate) {
 
@@ -34,5 +35,19 @@ public record BatchSummaryResponse(Long id, String fileName, DataSource source, 
      * @param worked    cancelled dossiers on which a user already filled something
      */
     public record Preview(Long id, String fileName, long cancelled, long restored, long kept, long worked) {
+    }
+
+    /**
+     * What restoring a cancelled file does (or did).
+     *
+     * @param dossiers dossiers the cancellation had touched
+     * @param revived  dossiers "Annulé" that come back in the tables, the dispatch and the pilots' lists
+     * @param pilots   pilot attributions given back (dispatch, lead, pilots who had joined)
+     * @param worked   dossiers on which the pilots had already entered values (all kept)
+     * @param columns  dossiers whose file columns come back
+     * @param missing  dossiers whose file columns were removed before they were recorded: inject the file again
+     */
+    public record RestorePreview(Long id, String fileName, long dossiers, long revived, long pilots, long worked,
+                                 long columns, long missing) {
     }
 }

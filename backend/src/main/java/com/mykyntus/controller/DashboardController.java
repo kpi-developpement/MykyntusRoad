@@ -2,6 +2,7 @@ package com.mykyntus.controller;
 
 import com.mykyntus.dto.importing.BatchSummaryResponse;
 import com.mykyntus.security.CurrentUser;
+import com.mykyntus.service.BatchRestoreService;
 import com.mykyntus.service.BatchService;
 import com.mykyntus.service.DashboardService;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class DashboardController {
 
     private final DashboardService dashboardService;
     private final BatchService batchService;
+    private final BatchRestoreService restoreService;
 
     @GetMapping("/dashboard/days")
     public List<DashboardService.DayStat> days(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -45,6 +47,18 @@ public class DashboardController {
     @PostMapping("/batches/{id}/rollback")
     public BatchSummaryResponse.Preview rollback(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         return batchService.rollback(id, CurrentUser.from(jwt));
+    }
+
+    /** What restoring a cancelled file would do. */
+    @GetMapping("/batches/{id}/restore")
+    public BatchSummaryResponse.RestorePreview restorePreview(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return restoreService.preview(id, CurrentUser.from(jwt));
+    }
+
+    /** Undoes the cancellation of a file: its dossiers, their pilots and the file's columns come back. */
+    @PostMapping("/batches/{id}/restore")
+    public BatchSummaryResponse.RestorePreview restore(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return restoreService.restore(id, CurrentUser.from(jwt));
     }
 
     @GetMapping("/me/work")

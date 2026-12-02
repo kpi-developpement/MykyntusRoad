@@ -18,6 +18,8 @@ public enum EventType {
     ASSIGNED,
     /** The values brought by a file were removed (import cancelled). */
     IMPORT_CANCELLED,
+    /** A cancelled import was restored: the dossier, its pilots and the file's values are back. */
+    IMPORT_RESTORED,
     /** A pilot took the dossier / joined the pilots already working on it. */
     JOINED,
     /** A pilot stopped working on the dossier. */

@@ -40,6 +40,8 @@ export function buttonClasses(variant: ButtonVariant = "primary", size: Size = "
     "focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.97]",
     "disabled:pointer-events-none disabled:opacity-50",
     VARIANTS[variant],
+    // solid buttons rise a little under the cursor (translate: GPU only)
+    variant !== "ghost" && "hover:-translate-y-px",
     SIZES[size],
     className,
   );
@@ -64,9 +66,9 @@ export function Button1({
       disabled={disabled || loading}
       className={buttonClasses(variant, size, className)}
     >
-      {loading ? <LoaderCircle className="animate-spin" /> : leftIcon}
+      {loading ? <LoaderCircle className="animate-spin" /> : leftIcon && <span className="btn-icon btn-icon-l">{leftIcon}</span>}
       {children}
-      {rightIcon}
+      {rightIcon && <span className="btn-icon btn-icon-r">{rightIcon}</span>}
     </button>
   );
 }

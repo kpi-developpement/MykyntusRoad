@@ -63,6 +63,7 @@ public class BatchService {
                     b.getTotalRows(), b.getCreatedRows(), b.getUpdatedRows(), b.getSkippedRows(),
                     b.isRolledBack(), b.getRolledBackAt(), b.getRolledBackBy(),
                     !b.isRolledBack() && user.role().canConfigure(source),
+                    b.isRolledBack() && user.role().canConfigure(source),
                     s.total, s.done, s.late, s.soon, s.onTime, s.unassigned, s.cancelled, s.first, s.last);
         }).toList();
     }
@@ -221,18 +222,30 @@ public class BatchService {
                 touched.add(d);
             }
         }
+        Map<Long, ImportRow> rows = new HashMap<>();
+        if (!plan.stripped().isEmpty() || !plan.restored().isEmpty()) {
+            rowRepository.findByBatch(batch.getId()).forEach(r -> rows.put(r.getDossier().getId(), r));
+        }
         // 2. created by the file but completed by another kind of file: only the file's columns go
         for (Dossier d : dossierRepository.findWithRawData(plan.stripped())) {
+            Map<String, String> removed = new LinkedHashMap<>();
+            d.getRawData().forEach((k, v) -> {
+                if (belongs(k, source)) removed.put(k, v);
+            });
+            // kept on the line of the file: restoring the file puts them back
+            ImportRow line = rows.get(d.getId());
+            if (line != null) line.setUndone(ImportRow.encode(removed));
             d.getRawData().keySet().removeIf(k -> belongs(k, source));
             flagService.applyAutomatic(d);
             touched.add(d);
         }
         // 3. existing dossiers: the replaced values come back
         if (!plan.restored().isEmpty()) {
-            Map<Long, ImportRow> rows = new HashMap<>();
-            rowRepository.findByBatch(batch.getId()).forEach(r -> rows.put(r.getDossier().getId(), r));
             for (Dossier d : dossierRepository.findWithRawData(plan.restored())) {
                 ImportRow row = rows.get(d.getId());
+                Map<String, String> fileValues = new LinkedHashMap<>();
+                row.decodePrevious().keySet().forEach(key -> fileValues.put(key, d.getRawData().get(key)));
+                row.setUndone(ImportRow.encode(fileValues));
                 row.decodePrevious().forEach((key, old) -> {
                     if (old == null) {
                         d.getRawData().remove(key);
@@ -323,7 +336,7 @@ public class BatchService {
         }
         long worked = 0;
         for (int i = 0; i < cancelled.size(); i += CHUNK) {
-            worked += valueRepository.dossiersWithValues(cancelled.subList(i, Math.min(i + CHUNK, cancelled.size()))).size();
+            worked += valueRepository.dossiersWorked(cancelled.subList(i, Math.min(i + CHUNK, cancelled.size()))).size();
         }
         return new Plan(cancelled, stripped, restored, kept, worked);
     }

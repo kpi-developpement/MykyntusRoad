@@ -5,7 +5,8 @@
  * 60% blanc (surfaces) / 40% bleu (navigation, en-têtes, actions).
  *
  * Performance : toutes les animations continues n'utilisent que transform / opacity
- * (gérées par le GPU). Aucun filtre blur, aucun backdrop-filter dans les zones qui défilent.
+ * (gérées par le GPU). Aucun filtre blur, aucun backdrop-filter (le ciel bouge derrière : il faudrait
+ * re-flouter à chaque image). Les effets de survol déplacent des calques déjà peints (shared/fx).
  */
 @theme {
   --color-brand-50: #eef4ff;
@@ -191,48 +192,95 @@
   .surface-pop {
     box-shadow: var(--shadow-pop);
   }
+  /*
+   * Lift on hover: the card moves (transform) and a bloom shadow, painted once on a pseudo-element,
+   * fades in (opacity). Neither repaints the card nor its shadow at each frame.
+   */
   .surface-interactive {
-    transition:
-      transform 0.4s var(--ease-out-expo),
-      box-shadow 0.4s var(--ease-out-expo);
+    transition: transform 0.45s var(--ease-out-expo);
+  }
+  .surface-interactive::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      0 2px 4px rgb(15 23 42 / 0.04),
+      0 28px 56px -24px rgb(30 47 174 / 0.45),
+      0 0 0 1px rgb(59 102 245 / 0.1);
+    opacity: 0;
+    transition: opacity 0.45s var(--ease-out-expo);
   }
   .surface-interactive:hover {
-    transform: translateY(-3px);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.9),
-      0 2px 4px rgb(15 23 42 / 0.04),
-      0 26px 50px -22px rgb(30 47 174 / 0.42);
+    transform: translateY(-4px);
+  }
+  .surface-interactive:hover::before {
+    opacity: 1;
+  }
+  .surface-interactive:active {
+    transform: translateY(-1px) scale(0.995);
+    transition-duration: 0.15s;
   }
 
-  /* Lumière qui suit le curseur (variables --mx / --my posées par <Surface spotlight>). */
-  .spotlight,
-  .spotlight-edge {
+  /*
+   * Light following the cursor (cards marked data-fx, layers from <FxLayers>): circles painted once and
+   * moved with transform by the single hover engine (shared/fx/pointerFx.ts). GPU compositing only.
+   */
+  .fx-host {
+    position: relative;
+    isolation: isolate;
+  }
+  .fx-clip,
+  .fx-edge {
     position: absolute;
     border-radius: inherit;
     pointer-events: none;
+    overflow: hidden;
     z-index: -1;
     opacity: 0;
     transition: opacity 0.4s var(--ease-out-expo);
   }
-  .spotlight {
+  .fx-clip {
     inset: 0;
-    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgb(59 102 245 / 0.09), transparent 45%);
   }
-  .spotlight-edge {
+  .fx-edge {
     inset: -1px;
     padding: 1px;
-    background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgb(56 189 248 / 0.95), rgb(37 72 234 / 0.55) 35%, transparent 65%);
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
   }
-  .surface:hover > .spotlight,
-  .surface:hover > .spotlight-edge,
-  .surface-pop:hover > .spotlight,
-  .surface-pop:hover > .spotlight-edge {
+  [data-fx]:hover > .fx-clip,
+  [data-fx]:hover > .fx-edge {
     opacity: 1;
+  }
+  .fx-glow {
+    --fx-size: 440px;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--fx-size);
+    height: var(--fx-size);
+    margin: calc(var(--fx-size) / -2) 0 0 calc(var(--fx-size) / -2);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(59 102 245 / 0.12), rgb(56 189 248 / 0.05) 55%, transparent);
+  }
+  .fx-glow-edge {
+    --fx-size: 260px;
+    background: radial-gradient(closest-side, rgb(56 189 248 / 1), rgb(37 72 234 / 0.6) 45%, transparent);
+  }
+  .fx-glow-glare {
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.12) 50%, transparent);
+  }
+  .fx-glow-warm {
+    background: radial-gradient(closest-side, rgb(251 146 60 / 0.14), rgb(244 63 94 / 0.05) 55%, transparent);
+  }
+  [data-fx]:hover > [data-fx-layer] > .fx-glow {
+    will-change: transform;
   }
 
   /* Équerres « HUD » dans les coins. */
@@ -337,10 +385,9 @@
 
   /* ---------------------------------------------------------------- 3D */
 
-  /* Carte inclinable en 3D (variables --rx / --ry posées par useTilt, sans re-render React). */
+  /* Carte inclinable en 3D : useTilt écrit directement son transform (aucune variable CSS, aucun restyle du contenu). */
   .tilt {
-    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    transform-style: preserve-3d;
+    transform: perspective(900px);
     transition: transform 0.6s var(--ease-out-expo);
   }
   .tilt[data-tilting="true"] {
@@ -350,18 +397,17 @@
   .tilt-pop {
     transform: translateZ(28px);
   }
-  .tilt-glare {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.55), transparent 42%);
-    transition: opacity 0.4s var(--ease-out-expo);
-    mix-blend-mode: soft-light;
+
+  /* Icônes des boutons : la flèche avance, l'icône de gauche bascule (transform uniquement). */
+  .btn-icon {
+    display: inline-flex;
+    transition: transform 0.35s var(--ease-out-expo);
   }
-  .tilt[data-tilting="true"] .tilt-glare {
-    opacity: 1;
+  .group\/btn:hover .btn-icon-r {
+    transform: translateX(3px);
+  }
+  .group\/btn:hover .btn-icon-l {
+    transform: scale(1.14) rotate(-8deg);
   }
 
   /* Squelettes de chargement. */

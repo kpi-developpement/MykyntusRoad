@@ -10,8 +10,12 @@ const SUB = 4;
 const RADIUS = 150;
 const PUSH = 30;
 const DEPTH = 0.45;
-/** Max DPR rendered (sharp enough, half the pixels of a 3x screen). */
-const MAX_DPR = 1.5;
+/** Max DPR rendered: faint 1px lines do not need more (fewer pixels to draw and composite). */
+const MAX_DPR = 1.25;
+/** Brightness levels of the dented lines: every segment of a level is stroked in one call. */
+const LEVELS = 8;
+/** Content that hides the grid: under it the dent sleeps (no redraw while working in a card or the table). */
+const COVERS = ".surface, .surface-pop, table, [data-fx], [data-grid-quiet], [role='dialog'], header, aside";
 
 /**
  * The background grid as a 3D surface: the cursor presses into it like a finger on a stretched net.
@@ -70,28 +74,28 @@ export function InteractiveGrid() {
       return [cx + (dx / d) * push + dx * sink, cy + (dy / d) * push + dy * sink, f];
     };
 
-    /** Flat parts of every line, stroked once per frame. */
+    /** Flat parts of every line + one path per brightness level inside the dent: a handful of strokes per frame. */
     let flat = new Path2D();
+    let levels: Path2D[] = [];
     const line = (pts: [number, number][]) => {
-      // inside the dent each short run gets its own colour (depth); elsewhere it joins the flat path
       let prev = project(pts[0][0], pts[0][1]);
       for (let i = 1; i < pts.length; i++) {
         const cur = project(pts[i][0], pts[i][1]);
         const f = Math.max(prev[2], cur[2]);
-        if (f < 0.01) {
-          flat.moveTo(prev[0], prev[1]);
-          flat.lineTo(cur[0], cur[1]);
-        } else {
-          ctx.strokeStyle = `rgba(${Math.round(47 + 10 * f)},${Math.round(107 + 60 * f)},${Math.round(255 - 20 * f)},${(0.05 + 0.4 * f).toFixed(3)})`;
-          ctx.lineWidth = 1 + f * 0.9;
-          ctx.beginPath();
-          ctx.moveTo(prev[0], prev[1]);
-          ctx.lineTo(cur[0], cur[1]);
-          ctx.stroke();
-        }
+        const path = f < 0.01 ? flat : levels[Math.min(LEVELS - 1, Math.floor(f * LEVELS))];
+        path.moveTo(prev[0], prev[1]);
+        path.lineTo(cur[0], cur[1]);
         prev = cur;
       }
     };
+    /** Colour and width of a level (deeper = brighter, a little thicker). */
+    const STYLES = Array.from({ length: LEVELS }, (_, i) => {
+      const f = (i + 0.5) / LEVELS;
+      return {
+        color: `rgba(${Math.round(47 + 10 * f)},${Math.round(107 + 60 * f)},${Math.round(255 - 20 * f)},${(0.05 + 0.4 * f).toFixed(3)})`,
+        width: 1 + f * 0.9,
+      };
+    });
 
     const draw = () => {
       frame = 0;
@@ -110,6 +114,7 @@ export function InteractiveGrid() {
       const oy = (((py % CELL) + CELL) % CELL) - CELL;
       const near = amp > 0.01;
       flat = new Path2D();
+      levels = Array.from({ length: LEVELS }, () => new Path2D());
 
       for (let x = ox; x <= width + CELL; x += CELL) {
         // far from the cursor a straight line is enough (2 points)
@@ -132,20 +137,32 @@ export function InteractiveGrid() {
       ctx.strokeStyle = "rgba(47,107,255,0.05)";
       ctx.lineWidth = 1;
       ctx.stroke(flat);
-
-      // glowing nodes at the bottom of the dent
       if (near) {
+        for (let i = 0; i < LEVELS; i++) {
+          ctx.strokeStyle = STYLES[i].color;
+          ctx.lineWidth = STYLES[i].width;
+          ctx.stroke(levels[i]);
+        }
+      }
+
+      // glowing nodes at the bottom of the dent (one fill per level)
+      if (near) {
+        const dots = Array.from({ length: LEVELS }, () => new Path2D());
         for (let x = ox; x <= width + CELL; x += CELL) {
           if (Math.abs(x - cx) > RADIUS * 1.6) continue;
           for (let y = oy; y <= height + CELL; y += CELL) {
             if (Math.abs(y - cy) > RADIUS * 1.6) continue;
             const [nx, ny, f] = project(x, y);
             if (f < 0.08) continue;
-            ctx.fillStyle = `rgba(47,107,255,${(0.55 * f).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.arc(nx, ny, 1 + 1.6 * f, 0, Math.PI * 2);
-            ctx.fill();
+            const r = 1 + 1.6 * f;
+            const dot = dots[Math.min(LEVELS - 1, Math.floor(f * LEVELS))];
+            dot.moveTo(nx + r, ny);
+            dot.arc(nx, ny, r, 0, Math.PI * 2);
           }
+        }
+        for (let i = 0; i < LEVELS; i++) {
+          ctx.fillStyle = `rgba(47,107,255,${(0.55 * ((i + 0.5) / LEVELS)).toFixed(3)})`;
+          ctx.fill(dots[i]);
         }
       }
 
@@ -162,15 +179,25 @@ export function InteractiveGrid() {
       if (e.pointerType !== "mouse") return;
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      const inside = x >= 0 && y >= 0 && x <= width && y <= height;
-      if (inside && targetAmp === 0 && amp < 0.02) {
+      const target = e.target as Element | null;
+      const covered = !!target && typeof target.closest === "function" && !!target.closest(COVERS);
+      const inside = !covered && x >= 0 && y >= 0 && x <= width && y <= height;
+      if (!inside) {
+        // over a card / the table / outside: the dent fades where it is, then nothing is drawn any more
+        if (targetAmp !== 0) {
+          targetAmp = 0;
+          request();
+        }
+        return;
+      }
+      if (targetAmp === 0 && amp < 0.02) {
         // enters: the dent starts under the cursor instead of sliding from far away
         cx = x;
         cy = y;
       }
       tx = x;
       ty = y;
-      targetAmp = inside ? 1 : 0;
+      targetAmp = 1;
       request();
     };
     const onLeave = () => {

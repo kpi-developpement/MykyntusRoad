@@ -24,6 +24,11 @@ public interface DossierFieldValueRepository extends JpaRepository<DossierFieldV
     @Query("select distinct v.dossier.id from DossierFieldValue v where v.dossier.id in :ids")
     List<Long> dossiersWithValues(@Param("ids") Collection<Long> ids);
 
+    /** Dossiers on which a person entered something (the import defaults and the automatic N/A excluded). */
+    @Query("select distinct v.dossier.id from DossierFieldValue v where v.dossier.id in :ids"
+            + " and v.updatedBy is not null and v.updatedBy not in ('auto', 'system')")
+    List<Long> dossiersWorked(@Param("ids") Collection<Long> ids);
+
     @Modifying
     @Query("delete from DossierFieldValue v where v.field.id = :fieldId")
     void deleteByFieldId(@Param("fieldId") Long fieldId);

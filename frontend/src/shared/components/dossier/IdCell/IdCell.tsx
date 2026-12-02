@@ -130,7 +130,14 @@ export function IdCell({ row, onOpen, flags }: IdCellProps) {
           )}
         >
           <ShieldAlert className="size-3.5" />
-          {alert === "J_MINUS_1" && <span aria-hidden className="absolute inset-0 animate-ping rounded-md ring-1 ring-amber-300 [animation-duration:2.2s]" />}
+          {/* pulses only on the hovered row: one animation at a time, not one layer per alerting row */}
+          <span
+            aria-hidden
+            className={cn(
+              "absolute inset-0 hidden rounded-md ring-1 group-hover/row:block group-hover/row:animate-ping [animation-duration:1.6s]",
+              alert === "J" ? "ring-rose-300" : "ring-amber-300",
+            )}
+          />
           <span className="sr-only">{SECU_ALERT_LABELS[alert]}</span>
         </span>
       )}

@@ -326,6 +326,7 @@ export type EventType =
   | "FLAGS_CHANGED"
   | "ASSIGNED"
   | "IMPORT_CANCELLED"
+  | "IMPORT_RESTORED"
   | "JOINED"
   | "LEFT";
 export type StageStatus = "DONE" | "CURRENT" | "PENDING";
@@ -529,6 +530,8 @@ export interface BatchSummary {
   rolledBackBy: string | null;
   /** The connected admin can cancel it. */
   canRollback: boolean;
+  /** Cancelled file that the connected admin can restore. */
+  canRestore: boolean;
   dossiers: number;
   done: number;
   late: number;
@@ -540,6 +543,24 @@ export interface BatchSummary {
   cancelled: number;
   firstDate: string | null;
   lastDate: string | null;
+}
+
+/** What restoring a cancelled file does (or did). */
+export interface RestorePreview {
+  id: number;
+  fileName: string;
+  /** Dossiers the cancellation had touched. */
+  dossiers: number;
+  /** "Annulé" dossiers that come back in the tables, the dispatch and the pilots' lists. */
+  revived: number;
+  /** Pilot attributions given back (dispatch, lead, pilots who had joined). */
+  pilots: number;
+  /** Dossiers on which pilots had entered values (kept). */
+  worked: number;
+  /** Dossiers whose file columns come back. */
+  columns: number;
+  /** Dossiers whose file columns were not recorded: inject the file again. */
+  missing: number;
 }
 
 export interface RollbackPreview {

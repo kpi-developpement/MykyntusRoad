@@ -9,6 +9,7 @@ import { useTilt } from "@/shared/hooks/useTilt";
 import type { Pilote } from "@/shared/types";
 import { cn } from "@/shared/utils/cn";
 import { formatRelative } from "@/shared/utils/date";
+import { FxLayers } from "@/shared/fx/FxLayers";
 
 interface PiloteCardProps {
   pilote: Pilote;
@@ -33,8 +34,8 @@ export function PiloteCard({ pilote, index, onEdit, onToggle, onDelete }: Pilote
       transition={{ delay: Math.min(index, 12) * 0.045, ease: [0.16, 1, 0.3, 1], duration: 0.55 }}
       style={{ transformPerspective: 900 }}
     >
-      <div ref={ref} className={cn("tilt surface relative rounded-3xl p-5", !pilote.active && "opacity-70 grayscale-[0.6]")}>
-        <span aria-hidden className="tilt-glare" />
+      <div ref={ref} data-fx="" className={cn("tilt surface relative rounded-3xl p-5", !pilote.active && "opacity-70 grayscale-[0.6]")}>
+        <FxLayers />
         <span aria-hidden className="hud-corners" />
         <div className="flex items-start gap-4">
           <div className="tilt-pop relative">
