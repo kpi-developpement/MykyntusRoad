@@ -486,6 +486,8 @@ export interface DispatchSummary {
 export interface DispatchResult {
   moved: number;
   summary: DispatchSummary | null;
+  /** New versions (same EPS, another date) given back to the pilot who already has the EPS. */
+  followed: number;
 }
 
 // ------------------------------------------------------------------ dashboard / files

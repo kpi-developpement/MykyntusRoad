@@ -1,0 +1,99 @@
+package com.mykyntus;
+
+import com.mykyntus.dto.dossier.DossierRowResponse;
+import com.mykyntus.dto.dossier.DossierSearchRequest;
+import com.mykyntus.dto.sec.DispatchRequest;
+import com.mykyntus.dto.sec.DispatchResult;
+import com.mykyntus.dto.sec.PiloteCreateRequest;
+import com.mykyntus.entity.Team;
+import com.mykyntus.service.DispatchService;
+import com.mykyntus.service.DossierService;
+import com.mykyntus.service.ImportService;
+import com.mykyntus.service.PiloteService;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.io.ByteArrayOutputStream;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** A new file brings yesterday's EPS again: "Compléter" gives each one back to the pilot who already has it. */
+@SpringBootTest
+@ActiveProfiles("test")
+class DispatchVersionsIntegrationTest {
+
+    private static final LocalDate DAY1 = LocalDate.of(2026, 7, 1);
+    private static final LocalDate DAY2 = LocalDate.of(2026, 7, 2);
+    private static final List<String> PILOTS = List.of("vx", "vy", "vz");
+
+    @Autowired
+    ImportService importService;
+    @Autowired
+    DossierService dossierService;
+    @Autowired
+    PiloteService piloteService;
+    @Autowired
+    DispatchService dispatchService;
+
+    @Test
+    void newVersionsStayWithTheirPilot() throws Exception {
+        for (String p : PILOTS) {
+            piloteService.create(new PiloteCreateRequest(p, "secret1", "Pilote " + p));
+        }
+        importService.importSecurisation(0, file("EPS-ST-0001", "EPS-ST-0002", "EPS-ST-0003", "EPS-ST-0004", "EPS-ST-0005", "EPS-ST-0006"), DAY1, "admin.secu");
+        dispatchService.dispatch(Team.SECURISATION, new DispatchRequest(criteria(DAY1), PILOTS, true), "admin.secu");
+        Map<String, String> day1 = owners(DAY1);
+        assertThat(day1.values()).doesNotContainNull();
+
+        // today's file: yesterday's dossiers again (new versions) + new ones
+        importService.importSecurisation(0, file("EPS-ST-0001", "EPS-ST-0002", "EPS-ST-0003", "EPS-ST-0004", "EPS-ST-0005", "EPS-ST-0006",
+                "EPS-ST-0007", "EPS-ST-0008", "EPS-ST-0009"), DAY2, "admin.secu");
+        DispatchResult result = dispatchService.dispatch(Team.SECURISATION, new DispatchRequest(criteria(DAY2), PILOTS, true), "admin.secu");
+        assertThat(result.moved()).isEqualTo(9);
+        assertThat(result.followed()).isEqualTo(6);
+
+        Map<String, String> day2 = owners(DAY2);
+        day1.forEach((eps, pilot) -> assertThat(day2.get(eps)).as(eps).isEqualTo(pilot));
+        assertThat(day2.get("EPS-ST-0007")).isNotNull();
+        // yesterday untouched
+        assertThat(owners(DAY1)).isEqualTo(day1);
+        // the 3 new ones are shared out between the pilots
+        assertThat(day2.values().stream().distinct().count()).isEqualTo(3);
+    }
+
+    private Map<String, String> owners(LocalDate day) {
+        return dossierService.search(criteria(day)).rows().content().stream()
+                .collect(Collectors.toMap(DossierRowResponse::idExterne, r -> String.valueOf(r.assignedTo())));
+    }
+
+    private static DossierSearchRequest criteria(LocalDate day) {
+        return new DossierSearchRequest(day, "EPS-ST", List.of(), null, 0, 50);
+    }
+
+    private static MockMultipartFile file(String... ids) throws Exception {
+        try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet("Feuil1");
+            Row h = sheet.createRow(0);
+            h.createCell(0).setCellValue("EPS");
+            h.createCell(1).setCellValue("Motif de sécurisation");
+            for (int r = 0; r < ids.length; r++) {
+                Row row = sheet.createRow(r + 1);
+                row.createCell(0).setCellValue(ids[r]);
+                row.createCell(1).setCellValue(r % 2 == 0 ? "P1" : "GRE");
+            }
+            wb.write(out);
+            return new MockMultipartFile("file", "st.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", out.toByteArray());
+        }
+    }
+}
