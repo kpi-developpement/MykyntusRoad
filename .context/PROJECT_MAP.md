@@ -1,11 +1,11 @@
 # Project: MykyntusRoad
-_llm_extractor v3.0 · 2026-12-02 14:43 · 24 files · ~14,797 tokens_
+_llm_extractor v3.0 · 2026-12-03 14:32 · 24 files · ~14,803 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Tailwind, TypeScript
-**Files:** tsx 145, java 141, ts 42, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
+**Files:** tsx 145, java 142, ts 42, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
 **Manifests:**
 - `frontend/package.json` — scripts: dev=`next dev -p 3955` | build=`next build` | start=`next start -p 3955` | lint=`eslint` · deps: lucide-react@1.76.0, motion@14.14.0, next@16.4.6, react@19.3.0, react-dom@19.3.0 · devDeps: @tailwindcss/turbopack, @types/node, @types/react, @types/react-dom, eslint, eslint-config-next, tailwindcss, typescript
 
@@ -63,7 +63,7 @@ MykyntusRoad/
           util/ (1 files omitted)
           MykyntusApplication.java
         resources/ (1 files omitted)
-      test/ (11 files omitted)
+      test/ (12 files omitted)
     Dockerfile [omitted]
     pom.xml [omitted]
   docs/description-fonctionnelle/ (1 files omitted)
@@ -1323,6 +1323,7 @@ export interface DispatchSummary {
 export interface DispatchResult {
   moved: number;
   summary: DispatchSummary | null;
+  followed: number;
 }
 
 export type DayStatus = "LATE" | "SOON" | "ON_TIME" | "DONE" | "CANCELLED" | "EMPTY";
@@ -1397,4 +1398,4 @@ export interface PilotWork {
 }
 ```
 ## Not included
-- omitted (budget): 333 files — see `[omitted]` in Structure
+- omitted (budget): 334 files — see `[omitted]` in Structure
