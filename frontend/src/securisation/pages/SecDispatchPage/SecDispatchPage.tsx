@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, ArrowRightLeft, Inbox, ListChecks, RefreshCw, Shuffle, UserMinus, UserPlus, X } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, Inbox, ListChecks, MousePointerClick, RefreshCw, Shuffle, UserMinus, UserPlus, X } from "lucide-react";
 import { Avatar1 } from "@/shared/components/avatar/Avatar1/Avatar1";
 import { IconButton } from "@/shared/components/button/IconButton/IconButton";
 import { LinkButton } from "@/shared/components/button/LinkButton/LinkButton";
@@ -21,6 +21,7 @@ import { cn } from "@/shared/utils/cn";
 import { formatDateLong, tomorrow } from "@/shared/utils/date";
 import { FlagMixBar } from "../../components/dispatch/FlagMixBar";
 import { TransferModal } from "../../components/dispatch/TransferModal";
+import { ReassignPanel, type ReassignSource } from "../../components/dispatch/ReassignPanel";
 import styles from "./SecDispatchPage.module.css";
 import { FxLayers } from "@/shared/fx/FxLayers";
 
@@ -79,6 +80,12 @@ export function SecDispatchPage({
   const [mode, setMode] = useState<Mode>("unassigned");
   const [running, setRunning] = useState(false);
   const [transferFrom, setTransferFrom] = useState<PiloteLoad | null>(null);
+  // "Reprendre & redistribuer": whose dossiers are listed
+  const [pickSource, setPickSource] = useState<ReassignSource>("ALL");
+  const pickFrom = useCallback((username: string) => {
+    setPickSource(username);
+    document.getElementById("reassign")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
 
   const criteria = useMemo<DossierCriteria>(
     () => ({
@@ -438,11 +445,22 @@ export function SecDispatchPage({
                   href={dossiersHref(team, p.username, date)}
                   onTransfer={() => setTransferFrom(p)}
                   onUnassign={() => unassign(p)}
+                  onPick={() => pickFrom(p.username)}
                 />
               </motion.div>
             ))}
         </div>
       )}
+
+      <ReassignPanel
+        team={team}
+        criteria={criteria}
+        pilotes={pilotes}
+        token={token}
+        source={pickSource}
+        onSourceChange={setPickSource}
+        onChanged={reload}
+      />
 
       <TransferModal from={transferFrom} pilotes={pilotes} onClose={() => setTransferFrom(null)} onConfirm={transfer} />
     </>
@@ -472,7 +490,19 @@ function Num({ label, value }: { label: string; value: number }) {
   );
 }
 
-function PilotCard({ load, href, onTransfer, onUnassign }: { load: PiloteLoad; href: string; onTransfer: () => void; onUnassign: () => void }) {
+function PilotCard({
+  load,
+  href,
+  onTransfer,
+  onUnassign,
+  onPick,
+}: {
+  load: PiloteLoad;
+  href: string;
+  onTransfer: () => void;
+  onUnassign: () => void;
+  onPick: () => void;
+}) {
   const remaining = load.assigned - load.treated;
   const done = load.assigned ? load.treated / load.assigned : 0;
   return (
@@ -498,6 +528,9 @@ function PilotCard({ load, href, onTransfer, onUnassign }: { load: PiloteLoad; h
         <Link href={href} className={styles.action}>
           <ListChecks aria-hidden /> Voir ses dossiers
         </Link>
+        <button type="button" className={styles.action} onClick={onPick} disabled={load.assigned === 0} title="Choisir ses dossiers (non touchés…) et les redonner">
+          <MousePointerClick aria-hidden /> Choisir
+        </button>
         <button type="button" className={styles.action} onClick={onTransfer} disabled={load.assigned === 0}>
           <ArrowRightLeft aria-hidden /> Transférer
         </button>
