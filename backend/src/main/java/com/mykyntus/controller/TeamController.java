@@ -47,6 +47,18 @@ public class TeamController {
         return dispatchService.assign(managed(team, jwt), request, jwt.getSubject());
     }
 
+    /** What "Remettre en ordre" would do. */
+    @PostMapping("/dispatch/repair/preview")
+    public RepairResult repairPreview(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) {
+        return dispatchService.repair(managed(team, jwt), criteria, false, jwt.getSubject());
+    }
+
+    /** Worked dossiers back to their pilot, untouched ones taken back. */
+    @PostMapping("/dispatch/repair")
+    public RepairResult repair(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) {
+        return dispatchService.repair(managed(team, jwt), criteria, true, jwt.getSubject());
+    }
+
     /** Chosen dossiers shared out between chosen pilots. */
     @PostMapping("/dispatch/spread")
     public DispatchResult spread(@PathVariable String team, @RequestBody SpreadRequest request, @AuthenticationPrincipal Jwt jwt) {

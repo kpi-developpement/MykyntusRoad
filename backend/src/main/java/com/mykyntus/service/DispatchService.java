@@ -182,6 +182,71 @@ public class DispatchService {
         return new DispatchResult(moved, summarize(team, scope(team, request.criteria())));
     }
 
+    /**
+     * Puts the dispatch of a scope back in order, whatever happened to it: every dossier on which a pilot of
+     * the team entered something goes back to that pilot (the last one who wrote in the team's section),
+     * every untouched dossier is taken back (without pilot, ready to be dispatched again).
+     *
+     * @param write false = what would be done (preview)
+     */
+    @Transactional
+    public RepairResult repair(Team team, DossierSearchRequest criteria, boolean write, String actor) {
+        Map<String, AppUser> active = piloteService.activePilotes(team);
+        Set<String> teamPilots = piloteService.allPilotes(team).stream().map(AppUser::getUsername).collect(Collectors.toSet());
+        List<ScopeRow> scope = scope(team, criteria);
+        Map<Long, String> worker = lastWriters(team, scope.stream().map(ScopeRow::id).toList(), teamPilots);
+
+        Map<String, List<Long>> plan = new HashMap<>();
+        long returned = 0;
+        long gathered = 0;
+        long kept = 0;
+        long orphans = 0;
+        for (ScopeRow row : scope) {
+            String who = worker.get(row.id());
+            if (who == null) {
+                if (row.assignedTo() == null) {
+                    kept++;
+                } else {
+                    plan.computeIfAbsent(null, k -> new ArrayList<>()).add(row.id());
+                    gathered++;
+                }
+            } else if (!active.containsKey(who)) {
+                orphans++;
+            } else if (who.equals(row.assignedTo())) {
+                kept++;
+            } else {
+                plan.computeIfAbsent(who, k -> new ArrayList<>()).add(row.id());
+                returned++;
+            }
+        }
+        if (!write) {
+            return new RepairResult(returned, gathered, kept, orphans, null);
+        }
+        apply(team, plan, scope, active, actor, "remise en ordre (rendu à qui l'a traité / repris s'il n'était pas touché)");
+        log.info("Repair {} by {}: {} returned, {} gathered", team, actor, returned, gathered);
+        return new RepairResult(returned, gathered, kept, orphans, summarize(team, scope(team, criteria)));
+    }
+
+    /** dossier id -> the pilot of the team who last wrote a value in the team's section (import defaults left out). */
+    private Map<Long, String> lastWriters(Team team, List<Long> ids, Set<String> teamPilots) {
+        Map<Long, String> writers = new HashMap<>();
+        for (int i = 0; i < ids.size(); i += CHUNK) {
+            em.createQuery("select v.dossier.id, v.updatedBy from DossierFieldValue v"
+                            + " where v.dossier.id in :ids and v.field.section = :section and v.updatedBy is not null"
+                            + " order by v.updatedAt desc", Object[].class)
+                    .setParameter("ids", ids.subList(i, Math.min(i + CHUNK, ids.size())))
+                    .setParameter("section", team.section())
+                    .getResultList()
+                    .forEach(r -> {
+                        String user = (String) r[1];
+                        if (teamPilots.contains(user)) {
+                            writers.putIfAbsent((Long) r[0], user);
+                        }
+                    });
+        }
+        return writers;
+    }
+
     /** Moves (part of) the dossiers of a pilot to other pilots, spread equitably. */
     @Transactional
     public DispatchResult transfer(Team team, TransferRequest request, String actor) {

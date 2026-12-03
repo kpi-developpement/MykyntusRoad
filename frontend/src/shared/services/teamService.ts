@@ -1,6 +1,6 @@
 import { api } from "./api";
 import { toBody } from "./dossierService";
-import type { DispatchResult, DispatchSummary, DossierCriteria, Pilote, Team } from "../types";
+import type { DispatchResult, DispatchSummary, DossierCriteria, Pilote, RepairResult, Team } from "../types";
 
 /** Pilots of a team, and the dispatch of the sécurisation team (sécurisation admin). */
 export const teamService = {
@@ -10,6 +10,9 @@ export const teamService = {
     api.post<DispatchResult>(`/api/teams/${team}/dispatch`, { criteria: toBody(criteria), pilotes, onlyUnassigned }),
   assign: (team: Team, dossierIds: number[], pilote: string | null) =>
     api.post<DispatchResult>(`/api/teams/${team}/dispatch/assign`, { dossierIds, pilote }),
+  /** "Remettre en ordre": worked dossiers back to their pilot, untouched ones taken back. */
+  repairPreview: (team: Team, criteria: DossierCriteria) => api.post<RepairResult>(`/api/teams/${team}/dispatch/repair/preview`, toBody(criteria)),
+  repair: (team: Team, criteria: DossierCriteria) => api.post<RepairResult>(`/api/teams/${team}/dispatch/repair`, toBody(criteria)),
   /** Chosen dossiers shared out between chosen pilots (equal remaining work, flags spread). */
   spread: (team: Team, criteria: DossierCriteria, dossierIds: number[], pilotes: string[]) =>
     api.post<DispatchResult>(`/api/teams/${team}/dispatch/spread`, { criteria: toBody(criteria), dossierIds, pilotes }),
