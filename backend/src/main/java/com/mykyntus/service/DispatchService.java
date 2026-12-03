@@ -80,10 +80,59 @@ public class DispatchService {
                 targets.add(row);
             }
         }
-        Map<String, List<Long>> plan = plan(targets, base, scope, pilotes);
-        int moved = apply(team, plan, targets, active, actor, "dispatch");
-        log.info("Dispatch {} by {}: {} dossiers between {} pilots", team, actor, moved, pilotes.size());
-        return new DispatchResult(moved, summarize(team, scope(team, request.criteria())));
+        // "Compléter": an EPS already worked by a pilot of the dispatch stays with him, whatever its date
+        // (a new version of the dossier is not shared out again). Only "Tout redistribuer" starts afresh.
+        Map<String, List<Long>> followed = new LinkedHashMap<>();
+        List<ScopeRow> spread = targets;
+        if (request.onlyUnassigned() && !targets.isEmpty()) {
+            Map<Long, String> owners = ownersOfOtherVersions(team, targets.stream().map(ScopeRow::id).toList());
+            spread = new ArrayList<>();
+            for (ScopeRow row : targets) {
+                String owner = owners.get(row.id());
+                if (owner != null && base.containsKey(owner)) {
+                    followed.computeIfAbsent(owner, k -> new ArrayList<>()).add(row.id());
+                    base.merge(owner, 1, Integer::sum);
+                } else {
+                    spread.add(row);
+                }
+            }
+        }
+        int kept = followed.isEmpty() ? 0 : apply(team, followed, targets, active, actor, "dispatch, même pilote que l'autre version de l'EPS");
+        Map<String, List<Long>> plan = plan(spread, base, scope, pilotes);
+        int moved = kept + apply(team, plan, spread, active, actor, "dispatch");
+        log.info("Dispatch {} by {}: {} dossiers between {} pilots ({} with the pilot of another version)", team, actor, moved, pilotes.size(), kept);
+        return new DispatchResult(moved, summarize(team, scope(team, request.criteria())), kept);
+    }
+
+    /**
+     * dossier id -> the pilot of the team who has another version of its EPS (another date), the latest
+     * date first. Cancelled versions and the dossier itself are left out.
+     */
+    private Map<Long, String> ownersOfOtherVersions(Team team, List<Long> ids) {
+        Map<Long, String> epsById = new HashMap<>();
+        for (int i = 0; i < ids.size(); i += CHUNK) {
+            em.createQuery("select d.id, upper(d.idExterne) from Dossier d where d.id in :ids", Object[].class)
+                    .setParameter("ids", ids.subList(i, Math.min(i + CHUNK, ids.size())))
+                    .getResultList()
+                    .forEach(r -> epsById.put((Long) r[0], (String) r[1]));
+        }
+        List<String> eps = new ArrayList<>(new HashSet<>(epsById.values()));
+        Map<String, List<Object[]>> versions = new HashMap<>();
+        for (int i = 0; i < eps.size(); i += CHUNK) {
+            em.createQuery("select d.id, upper(d.idExterne), d." + team.property() + " from Dossier d"
+                            + " where upper(d.idExterne) in :eps and d." + team.property() + " is not null"
+                            + " and (d.cancelled is null or d.cancelled = false)"
+                            + " order by d.dossierDate desc, d.id desc", Object[].class)
+                    .setParameter("eps", eps.subList(i, Math.min(i + CHUNK, eps.size())))
+                    .getResultList()
+                    .forEach(r -> versions.computeIfAbsent((String) r[1], k -> new ArrayList<>()).add(r));
+        }
+        Map<Long, String> owners = new HashMap<>();
+        epsById.forEach((id, key) -> versions.getOrDefault(key, List.of()).stream()
+                .filter(r -> !id.equals(r[0]))
+                .findFirst()
+                .ifPresent(r -> owners.put(id, (String) r[2])));
+        return owners;
     }
 
     /** Manual change: these dossiers go to one pilot (or back to "not dispatched"). */

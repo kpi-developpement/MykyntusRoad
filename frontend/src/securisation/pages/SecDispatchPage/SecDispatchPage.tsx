@@ -158,7 +158,13 @@ export function SecDispatchPage({
     try {
       const res = await teamService.dispatch(team, criteria, chosen, mode === "unassigned");
       if (res.summary) setSummary(res.summary);
-      if (res.moved > 0) toast.success(`${res.moved} dossier(s) répartis`, `Entre ${chosen.length} pilote(s), drapeaux compris`);
+      if (res.moved > 0)
+        toast.success(
+          `${res.moved} dossier(s) répartis`,
+          res.followed > 0
+            ? `Dont ${res.followed} rendu(s) au pilote qui suivait déjà l'EPS · entre ${chosen.length} pilote(s)`
+            : `Entre ${chosen.length} pilote(s), drapeaux compris`,
+        );
       else toast.info("Rien à répartir", "Tous les dossiers ont déjà un pilote actif.");
     } catch (e) {
       toast.error("Répartition impossible", e instanceof Error ? e.message : undefined);
@@ -362,13 +368,13 @@ export function SecDispatchPage({
               on={mode === "unassigned"}
               onClick={() => setMode("unassigned")}
               title="Compléter"
-              text="Seuls les dossiers sans pilote sont répartis, en commençant par les pilotes les moins chargés."
+              text="Personne ne perd ses dossiers : seuls ceux sans pilote sont répartis. Un EPS déjà suivi par un pilote (une autre date) lui revient."
             />
             <ModeOption
               on={mode === "all"}
               onClick={() => setMode("all")}
               title="Tout redistribuer"
-              text="Tous les dossiers non traités sont répartis à nouveau, à parts égales."
+              text="Nouveau partage : tous les dossiers non traités sont répartis à nouveau, à parts égales, même ceux déjà attribués."
             />
           </div>
           <div className={styles.go}>
