@@ -1,11 +1,11 @@
 # Project: MykyntusRoad
-_llm_extractor v3.0 · 2026-12-03 14:49 · 23 files · ~14,762 tokens_
+_llm_extractor v3.0 · 2026-12-03 15:31 · 21 files · ~14,283 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Tailwind, TypeScript
-**Files:** tsx 146, java 143, ts 42, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
+**Files:** tsx 146, java 144, ts 42, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
 **Manifests:**
 - `frontend/package.json` — scripts: dev=`next dev -p 3955` | build=`next build` | start=`next start -p 3955` | lint=`eslint` · deps: lucide-react@1.76.0, motion@14.14.0, next@16.4.6, react@19.3.0, react-dom@19.3.0 · devDeps: @tailwindcss/turbopack, @types/node, @types/react, @types/react-dom, eslint, eslint-config-next, tailwindcss, typescript
 
@@ -20,7 +20,7 @@ _llm_extractor v3.0 · 2026-12-03 14:49 · 23 files · ~14,762 tokens_
 - **SecTeamController**: GET /api/sec/pilotes (pilotes) · POST /api/sec/pilotes (createPilote) · PUT /api/sec/pilotes/{id} (updatePilote) · DELETE /api/sec/pilotes/{id} (deletePilote) · POST /api/sec/dispatch/summary (summary) · POST /api/sec/dispatch (dispatch) · POST /api/sec/dispatch/assign (assign) · POST /api/sec/dispatch/transfer (transfer) · POST /api/sec/dispatch/unassign (unassign)
 - **SecurisationController**: GET /api/sec/sources (sources) · POST /api/sec/imports/{slot} (importFile) · GET /api/sec/imports (history)
 - **SourceColumnController**: GET /api/source-columns (findAll) · PUT /api/source-columns/{id} (update)
-- **TeamController**: GET /api/teams/{team}/pilotes (pilotes) · POST /api/teams/{team}/dispatch/summary (summary) · POST /api/teams/{team}/dispatch (dispatch) · POST /api/teams/{team}/dispatch/assign (assign) · POST /api/teams/{team}/dispatch/spread (spread) · POST /api/teams/{team}/dispatch/transfer (transfer) · POST /api/teams/{team}/dispatch/unassign (unassign)
+- **TeamController**: GET /api/teams/{team}/pilotes (pilotes) · POST /api/teams/{team}/dispatch/summary (summary) · POST /api/teams/{team}/dispatch (dispatch) · POST /api/teams/{team}/dispatch/assign (assign) · POST /api/teams/{team}/dispatch/repair/preview (repairPreview) · POST /api/teams/{team}/dispatch/repair (repair) · POST /api/teams/{team}/dispatch/spread (spread) · POST /api/teams/{team}/dispatch/transfer (transfer) · POST /api/teams/{team}/dispatch/unassign (unassign)
 - **UserController**: GET /api/users (findAll) · POST /api/users (create) · PUT /api/users/{id} (update) · DELETE /api/users/{id} (delete)
 
 ### Front routes
@@ -51,7 +51,7 @@ MykyntusRoad/
             SourceColumnController.java [sig]
             TeamController.java [sig]
             UserController.java [sig]
-          dto/ (48 files omitted)
+          dto/ (49 files omitted)
           entity/ (18 files omitted)
           exception/
             GlobalExceptionHandler.java [sig]
@@ -88,11 +88,9 @@ MykyntusRoad/
         hooks/ (11 files omitted)
         pages/ (7 files omitted)
         services/
-          preferenceService.ts
-          secService.ts
           teamService.ts
           userService.ts
-          … +7 files omitted
+          … +9 files omitted
         types/
           index.ts
           navigation.ts [omitted]
@@ -642,6 +640,12 @@ public class TeamController {
     @PostMapping("/dispatch/assign")
     public DispatchResult assign(@PathVariable String team, @RequestBody AssignRequest request, @AuthenticationPrincipal Jwt jwt) { … }
 
+    @PostMapping("/dispatch/repair/preview")
+    public RepairResult repairPreview(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) { … }
+
+    @PostMapping("/dispatch/repair")
+    public RepairResult repair(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) { … }
+
     @PostMapping("/dispatch/spread")
     public DispatchResult spread(@PathVariable String team, @RequestBody SpreadRequest request, @AuthenticationPrincipal Jwt jwt) { … }
 
@@ -783,66 +787,11 @@ import { homeFor, useAuth } from "@/shared/context/AuthContext";
 export default function Home() { … }
 ```
 
-### frontend/src/shared/services/preferenceService.ts
-```ts
-import { api } from "./api";
-
-export interface Preference {
-  key: string;
-  value: string | null;
-  updatedAt: string | null;
-}
-
-export const preferenceService = {
-  get: (key: string) => api.get<Preference>(`/api/me/preferences/${encodeURIComponent(key)}`),
-  save: (key: string, value: string | null) => api.put<Preference>(`/api/me/preferences/${encodeURIComponent(key)}`, { value }),
-};
-```
-
-### frontend/src/shared/services/secService.ts
-```ts
-import { api } from "./api";
-import { toBody } from "./dossierService";
-import type { DispatchResult, DispatchSummary, DossierCriteria, ImportBatch, ImportResult, Pilote, SecSource } from "../types";
-
-export interface PilotePayload {
-  username?: string;
-  password?: string;
-  fullName?: string;
-  active?: boolean;
-}
-
-export const secService = {
-  sources: () => api.get<SecSource[]>("/api/sec/sources"),
-  history: () => api.get<ImportBatch[]>("/api/sec/imports"),
-  upload: (slot: number, file: File, onProgress?: (ratio: number) => void, date?: string) => {
-    const form = new FormData();
-    form.append("file", file);
-    return api.upload<ImportResult>(`/api/sec/imports/${slot}`, form, { onProgress, query: { date } });
-  },
-
-  pilotes: () => api.get<Pilote[]>("/api/sec/pilotes"),
-  createPilote: (p: { username: string; password: string; fullName?: string }) => api.post<Pilote>("/api/sec/pilotes", p),
-  updatePilote: (id: number, p: { fullName?: string | null; active: boolean; password?: string }) =>
-    api.put<Pilote>(`/api/sec/pilotes/${id}`, p),
-  deletePilote: (id: number) => api.delete(`/api/sec/pilotes/${id}`),
-
-  summary: (criteria: DossierCriteria) => api.post<DispatchSummary>("/api/sec/dispatch/summary", toBody(criteria)),
-  dispatch: (criteria: DossierCriteria, pilotes: string[], onlyUnassigned: boolean) =>
-    api.post<DispatchResult>("/api/sec/dispatch", { criteria: toBody(criteria), pilotes, onlyUnassigned }),
-  assign: (dossierIds: number[], pilote: string | null) => api.post<DispatchResult>("/api/sec/dispatch/assign", { dossierIds, pilote }),
-  transfer: (criteria: DossierCriteria, from: string, to: string[], count: number | null, includeTreated = false) =>
-    api.post<DispatchResult>("/api/sec/dispatch/transfer", { criteria: toBody(criteria), from, to, count, includeTreated }),
-  unassign: (criteria: DossierCriteria, pilote: string | null, includeTreated = false) =>
-    api.post<DispatchResult>("/api/sec/dispatch/unassign", { criteria: toBody(criteria), pilote, includeTreated }),
-};
-```
-
 ### frontend/src/shared/services/teamService.ts
 ```ts
 import { api } from "./api";
 import { toBody } from "./dossierService";
-import type { DispatchResult, DispatchSummary, DossierCriteria, Pilote, Team } from "../types";
+import type { DispatchResult, DispatchSummary, DossierCriteria, Pilote, RepairResult, Team } from "../types";
 
 export const teamService = {
   pilotes: (team: Team) => api.get<Pilote[]>(`/api/teams/${team}/pilotes`),
@@ -851,6 +800,8 @@ export const teamService = {
     api.post<DispatchResult>(`/api/teams/${team}/dispatch`, { criteria: toBody(criteria), pilotes, onlyUnassigned }),
   assign: (team: Team, dossierIds: number[], pilote: string | null) =>
     api.post<DispatchResult>(`/api/teams/${team}/dispatch/assign`, { dossierIds, pilote }),
+  repairPreview: (team: Team, criteria: DossierCriteria) => api.post<RepairResult>(`/api/teams/${team}/dispatch/repair/preview`, toBody(criteria)),
+  repair: (team: Team, criteria: DossierCriteria) => api.post<RepairResult>(`/api/teams/${team}/dispatch/repair`, toBody(criteria)),
   spread: (team: Team, criteria: DossierCriteria, dossierIds: number[], pilotes: string[]) =>
     api.post<DispatchResult>(`/api/teams/${team}/dispatch/spread`, { criteria: toBody(criteria), dossierIds, pilotes }),
   transfer: (team: Team, criteria: DossierCriteria, from: string, to: string[], count: number | null, includeTreated = false) =>
@@ -1311,6 +1262,14 @@ export interface DispatchSummary {
   pilotes: PiloteLoad[];
 }
 
+export interface RepairResult {
+  returned: number;
+  gathered: number;
+  kept: number;
+  orphans: number;
+  summary: DispatchSummary | null;
+}
+
 export interface DispatchResult {
   moved: number;
   summary: DispatchSummary | null;
@@ -1389,4 +1348,4 @@ export interface PilotWork {
 }
 ```
 ## Not included
-- omitted (budget): 337 files — see `[omitted]` in Structure
+- omitted (budget): 340 files — see `[omitted]` in Structure
