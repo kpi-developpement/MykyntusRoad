@@ -6,6 +6,11 @@ import com.mykyntus.dto.sec.DispatchRequest;
 import com.mykyntus.dto.sec.DispatchResult;
 import com.mykyntus.dto.sec.PiloteCreateRequest;
 import com.mykyntus.dto.sec.SpreadRequest;
+import com.mykyntus.dto.sec.AssignRequest;
+import com.mykyntus.dto.sec.RepairResult;
+import com.mykyntus.entity.Role;
+import com.mykyntus.security.CurrentUser;
+import com.mykyntus.service.DossierValueService;
 import com.mykyntus.dto.dossier.ColumnFilter;
 import com.mykyntus.entity.Team;
 import com.mykyntus.service.DispatchService;
@@ -47,6 +52,8 @@ class DispatchVersionsIntegrationTest {
     PiloteService piloteService;
     @Autowired
     DispatchService dispatchService;
+    @Autowired
+    DossierValueService valueService;
 
     @Test
     void newVersionsStayWithTheirPilot() throws Exception {
@@ -99,6 +106,44 @@ class DispatchVersionsIntegrationTest {
         // then two of them to one pilot
         dispatchService.spread(Team.SECURISATION, new SpreadRequest(scope, untouched.subList(0, 2), List.of("sa")), "admin.secu");
         assertThat(dossierService.search(scope).rows().content().stream().filter(r -> "sa".equals(r.assignedTo())).count()).isEqualTo(2);
+    }
+
+    /** A scrambled dispatch put back in order: worked dossiers to whoever worked them, the others gathered. */
+    @Test
+    void repairAScrambledDispatch() throws Exception {
+        LocalDate day = LocalDate.of(2026, 7, 15);
+        for (String p : List.of("ra", "rb")) {
+            piloteService.create(new PiloteCreateRequest(p, "secret1", "Pilote " + p));
+        }
+        importService.importSecurisation(0, file("EPS-RP-0001", "EPS-RP-0002", "EPS-RP-0003", "EPS-RP-0004"), day, "admin.secu");
+        DossierSearchRequest scope = new DossierSearchRequest(day, "EPS-RP", List.of(), null, 0, 50);
+        dispatchService.dispatch(Team.SECURISATION, new DispatchRequest(scope, List.of("ra"), true), "admin.secu");
+        List<DossierRowResponse> rows = dossierService.search(scope).rows().content();
+        Long comment = dossierService.search(scope).fields().stream().filter(f -> f.code().equals("sec_commentaire")).findFirst().orElseThrow().id();
+        CurrentUser ra = new CurrentUser("ra", Role.PILOTE_SECURISATION);
+        Map<String, Long> id = rows.stream().collect(Collectors.toMap(DossierRowResponse::idExterne, DossierRowResponse::id));
+        valueService.updateValue(id.get("EPS-RP-0001"), comment, "rappelé", ra);
+        valueService.updateValue(id.get("EPS-RP-0002"), comment, "messagerie", ra);
+        // scrambled: everything given to rb
+        dispatchService.assign(Team.SECURISATION, new AssignRequest(List.copyOf(id.values()), "rb"), "admin.secu");
+
+        RepairResult preview = dispatchService.repair(Team.SECURISATION, scope, false, "admin.secu");
+        assertThat(preview.returned()).isEqualTo(2);
+        assertThat(preview.gathered()).isEqualTo(2);
+        assertThat(owners(day, "EPS-RP")).containsEntry("EPS-RP-0001", "rb");
+
+        dispatchService.repair(Team.SECURISATION, scope, true, "admin.secu");
+        Map<String, String> after = owners(day, "EPS-RP");
+        assertThat(after).containsEntry("EPS-RP-0001", "ra").containsEntry("EPS-RP-0002", "ra")
+                .containsEntry("EPS-RP-0003", "null").containsEntry("EPS-RP-0004", "null");
+        // nothing left to repair
+        RepairResult again = dispatchService.repair(Team.SECURISATION, scope, false, "admin.secu");
+        assertThat(again.returned() + again.gathered()).isZero();
+    }
+
+    private Map<String, String> owners(LocalDate day, String search) {
+        return dossierService.search(new DossierSearchRequest(day, search, List.of(), null, 0, 50)).rows().content().stream()
+                .collect(Collectors.toMap(DossierRowResponse::idExterne, r -> String.valueOf(r.assignedTo())));
     }
 
     private Map<String, String> owners(LocalDate day) {

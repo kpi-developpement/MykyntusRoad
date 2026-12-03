@@ -483,6 +483,19 @@ export interface DispatchSummary {
   pilotes: PiloteLoad[];
 }
 
+/** "Remettre en ordre" of a dispatch scope. */
+export interface RepairResult {
+  /** Worked dossiers given back to the pilot who worked them. */
+  returned: number;
+  /** Untouched dossiers taken back (without pilot). */
+  gathered: number;
+  /** Already right. */
+  kept: number;
+  /** Worked by a deactivated account (left as they are). */
+  orphans: number;
+  summary: DispatchSummary | null;
+}
+
 export interface DispatchResult {
   moved: number;
   summary: DispatchSummary | null;

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, ArrowRightLeft, Inbox, ListChecks, MousePointerClick, RefreshCw, Shuffle, UserMinus, UserPlus, X } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, Inbox, ListChecks, MousePointerClick, Wrench, RefreshCw, Shuffle, UserMinus, UserPlus, X } from "lucide-react";
 import { Avatar1 } from "@/shared/components/avatar/Avatar1/Avatar1";
 import { IconButton } from "@/shared/components/button/IconButton/IconButton";
 import { LinkButton } from "@/shared/components/button/LinkButton/LinkButton";
@@ -25,7 +25,6 @@ import { ReassignPanel, type ReassignSource } from "../../components/dispatch/Re
 import styles from "./SecDispatchPage.module.css";
 import { FxLayers } from "@/shared/fx/FxLayers";
 
-type Mode = "unassigned" | "all";
 
 const nameOf = (p: { fullName: string | null; username: string }) => p.fullName || p.username;
 /** Critically damped: numbers and badges settle without wobbling. */
@@ -77,7 +76,8 @@ export function SecDispatchPage({
   const [token, setToken] = useState(0);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[] | null>(null);
-  const [mode, setMode] = useState<Mode>("unassigned");
+  // one kind of dispatch: what is given stays given; only the admin changes it by hand
+  const [repairing, setRepairing] = useState(false);
   const [running, setRunning] = useState(false);
   const [transferFrom, setTransferFrom] = useState<PiloteLoad | null>(null);
   // "Reprendre & redistribuer": whose dossiers are listed
@@ -132,11 +132,11 @@ export function SecDispatchPage({
   const preview = useMemo(() => {
     if (!summary) return { toDispatch: 0, add: new Map<string, number>() };
     const sel = active.filter((p) => chosen.includes(p.username));
-    const base = new Map(sel.map((p) => [p.username, mode === "unassigned" ? p.assigned - p.treated : 0]));
+    const base = new Map(sel.map((p) => [p.username, p.assigned - p.treated]));
     // dossiers of a deactivated (or deleted) pilot are dispatched again too
     const inactiveUntreated = pilotes.filter((p) => !p.active).reduce((s, p) => s + (p.assigned - p.treated), 0);
     const toDispatch =
-      mode === "unassigned" ? summary.unassigned - countTreatedUnassigned(summary) + inactiveUntreated : summary.total - summary.treated;
+      summary.unassigned - countTreatedUnassigned(summary) + inactiveUntreated;
     const add = new Map<string, number>(sel.map((p) => [p.username, 0]));
     for (let i = 0; i < Math.max(0, toDispatch) && sel.length; i++) {
       let best = sel[0].username;
@@ -148,22 +148,13 @@ export function SecDispatchPage({
       add.set(best, (add.get(best) ?? 0) + 1);
     }
     return { toDispatch: Math.max(0, toDispatch), add };
-  }, [summary, active, pilotes, chosen, mode]);
+  }, [summary, active, pilotes, chosen]);
 
   async function runDispatch() {
     if (!chosen.length) return;
-    if (mode === "all") {
-      const ok = await confirm({
-        title: "Tout redistribuer ?",
-        description: "Tous les dossiers non traités sont répartis à nouveau entre les pilotes choisis. Les dossiers déjà traités restent à leur pilote.",
-        confirmLabel: "Tout redistribuer",
-        cancelLabel: "Garder la répartition",
-      });
-      if (!ok) return;
-    }
     setRunning(true);
     try {
-      const res = await teamService.dispatch(team, criteria, chosen, mode === "unassigned");
+      const res = await teamService.dispatch(team, criteria, chosen, true);
       if (res.summary) setSummary(res.summary);
       if (res.moved > 0)
         toast.success(
@@ -177,6 +168,40 @@ export function SecDispatchPage({
       toast.error("Répartition impossible", e instanceof Error ? e.message : undefined);
     } finally {
       setRunning(false);
+    }
+  }
+
+  /** Worked dossiers back to whoever worked them, untouched ones taken back (preview first). */
+  async function repair() {
+    try {
+      const p = await teamService.repairPreview(team, criteria);
+      if (p.returned + p.gathered === 0) {
+        toast.info("Tout est déjà en ordre", `${p.kept} dossier(s) déjà chez le bon pilote ou sans pilote.`);
+        return;
+      }
+      const ok = await confirm({
+        title: "Remettre le dispatch en ordre ?",
+        tone: "primary",
+        confirmLabel: "Remettre en ordre",
+        cancelLabel: "Annuler",
+        description: (
+          <span>
+            {date ? `Dossiers du ${formatDateLong(date)}` : "Toutes dates"} : <strong>{p.returned} dossier(s) travaillé(s)</strong> reviennent au pilote
+            qui les a travaillés, <strong>{p.gathered} dossier(s) non touché(s)</strong> sont repris (sans pilote) pour être répartis à nouveau.
+            {p.orphans > 0 && ` ${p.orphans} dossier(s) travaillé(s) par un compte désactivé restent tels quels.`} Les saisies ne bougent pas.
+          </span>
+        ),
+      });
+      if (!ok) return;
+      setRepairing(true);
+      const res = await teamService.repair(team, criteria);
+      if (res.summary) setSummary(res.summary);
+      toast.success("Dispatch remis en ordre", `${res.returned} rendu(s) à leur pilote · ${res.gathered} repris, prêts à répartir`);
+      reload();
+    } catch (e) {
+      toast.error("Remise en ordre impossible", e instanceof Error ? e.message : undefined);
+    } finally {
+      setRepairing(false);
     }
   }
 
@@ -283,7 +308,7 @@ export function SecDispatchPage({
                   {preview.toDispatch}
                 </motion.div>
                 <p className={styles.bigLabel}>
-                  dossier(s) {mode === "unassigned" ? "sans pilote" : "non traités"}, {date ? formatDateLong(date) : "toutes dates"}
+                  dossier(s) sans pilote, {date ? formatDateLong(date) : "toutes dates"}
                 </p>
               </div>
               <div className={styles.split} aria-hidden>
@@ -370,19 +395,35 @@ export function SecDispatchPage({
             <span className={styles.stepNum}>3</span>
             <h2 className={styles.stepTitle}>Comment ?</h2>
           </div>
-          <div className={styles.options} role="radiogroup" aria-label="Mode de répartition">
-            <ModeOption
-              on={mode === "unassigned"}
-              onClick={() => setMode("unassigned")}
-              title="Compléter"
-              text="Personne ne perd ses dossiers : seuls ceux sans pilote sont répartis. Un EPS déjà suivi par un pilote (une autre date) lui revient."
-            />
-            <ModeOption
-              on={mode === "all"}
-              onClick={() => setMode("all")}
-              title="Tout redistribuer"
-              text="Nouveau partage : tous les dossiers non traités sont répartis à nouveau, à parts égales, même ceux déjà attribués."
-            />
+          <div className={styles.options}>
+            <div className={cn(styles.option, styles.optionOn)}>
+              <span className={styles.radio}>
+                <i />
+              </span>
+              <span>
+                <span className={styles.optionTitle} style={{ display: "block" }}>
+                  Ce qui est donné reste donné
+                </span>
+                <span className={styles.optionText}>
+                  Seuls les dossiers sans pilote sont répartis. Personne ne perd ses dossiers ; un EPS déjà suivi (autre date) revient à son
+                  pilote. Pour changer, utilisez « Reprendre &amp; redistribuer » plus bas.
+                </span>
+              </span>
+            </div>
+            <button type="button" className={cn(styles.option, styles.repair)} onClick={repair} disabled={repairing}>
+              <span className={styles.repairIcon}>
+                <Wrench aria-hidden />
+              </span>
+              <span>
+                <span className={styles.optionTitle} style={{ display: "block" }}>
+                  {repairing ? "Remise en ordre…" : "Remettre en ordre"}
+                </span>
+                <span className={styles.optionText}>
+                  Le dispatch est mélangé ? Chaque dossier déjà travaillé revient au pilote qui l&apos;a travaillé, les non touchés sont repris pour
+                  être répartis à nouveau.
+                </span>
+              </span>
+            </button>
           </div>
           <div className={styles.go}>
             <Magnetic strength={0.08} className="w-full">
@@ -464,20 +505,6 @@ export function SecDispatchPage({
 
       <TransferModal from={transferFrom} pilotes={pilotes} onClose={() => setTransferFrom(null)} onConfirm={transfer} />
     </>
-  );
-}
-
-function ModeOption({ on, onClick, title, text }: { on: boolean; onClick: () => void; title: string; text: string }) {
-  return (
-    <button type="button" role="radio" aria-checked={on} className={cn(styles.option, on && styles.optionOn)} onClick={onClick}>
-      <span className={styles.radio}>{on && <motion.i layoutId="dispatch-mode" transition={SPRING} />}</span>
-      <span>
-        <span className={styles.optionTitle} style={{ display: "block" }}>
-          {title}
-        </span>
-        <span className={styles.optionText}>{text}</span>
-      </span>
-    </button>
   );
 }
 

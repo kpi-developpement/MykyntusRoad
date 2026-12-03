@@ -611,3 +611,45 @@
     transition: none;
   }
 }
+
+/* "Remettre en ordre": a repair action, amber, under the dispatch rule */
+.repair {
+  text-align: left;
+  cursor: pointer;
+  border: 1px dashed rgb(245 158 11 / 0.55);
+  background: linear-gradient(165deg, #fffbeb, #fff7ed);
+  transition:
+    translate 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s ease;
+}
+
+.repair:hover {
+  translate: 0 -2px;
+  box-shadow: 0 14px 28px -18px rgb(217 119 6 / 0.6);
+}
+
+.repair:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.repairIcon {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+  border-radius: 0.7rem;
+  color: #fff;
+  background: linear-gradient(140deg, #f59e0b, #d97706);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.repairIcon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.repair:hover .repairIcon {
+  transform: rotate(-20deg) scale(1.08);
+}
