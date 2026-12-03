@@ -47,6 +47,12 @@ public class TeamController {
         return dispatchService.assign(managed(team, jwt), request, jwt.getSubject());
     }
 
+    /** Chosen dossiers shared out between chosen pilots. */
+    @PostMapping("/dispatch/spread")
+    public DispatchResult spread(@PathVariable String team, @RequestBody SpreadRequest request, @AuthenticationPrincipal Jwt jwt) {
+        return dispatchService.spread(managed(team, jwt), request, jwt.getSubject());
+    }
+
     @PostMapping("/dispatch/transfer")
     public DispatchResult transfer(@PathVariable String team, @RequestBody TransferRequest request, @AuthenticationPrincipal Jwt jwt) {
         return dispatchService.transfer(managed(team, jwt), request, jwt.getSubject());

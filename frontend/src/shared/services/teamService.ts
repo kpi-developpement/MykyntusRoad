@@ -10,6 +10,9 @@ export const teamService = {
     api.post<DispatchResult>(`/api/teams/${team}/dispatch`, { criteria: toBody(criteria), pilotes, onlyUnassigned }),
   assign: (team: Team, dossierIds: number[], pilote: string | null) =>
     api.post<DispatchResult>(`/api/teams/${team}/dispatch/assign`, { dossierIds, pilote }),
+  /** Chosen dossiers shared out between chosen pilots (equal remaining work, flags spread). */
+  spread: (team: Team, criteria: DossierCriteria, dossierIds: number[], pilotes: string[]) =>
+    api.post<DispatchResult>(`/api/teams/${team}/dispatch/spread`, { criteria: toBody(criteria), dossierIds, pilotes }),
   transfer: (team: Team, criteria: DossierCriteria, from: string, to: string[], count: number | null, includeTreated = false) =>
     api.post<DispatchResult>(`/api/teams/${team}/dispatch/transfer`, { criteria: toBody(criteria), from, to, count, includeTreated }),
   unassign: (team: Team, criteria: DossierCriteria, pilote: string | null, includeTreated = false) =>

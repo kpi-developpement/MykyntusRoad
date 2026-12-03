@@ -5,6 +5,8 @@ import com.mykyntus.dto.dossier.DossierSearchRequest;
 import com.mykyntus.dto.sec.DispatchRequest;
 import com.mykyntus.dto.sec.DispatchResult;
 import com.mykyntus.dto.sec.PiloteCreateRequest;
+import com.mykyntus.dto.sec.SpreadRequest;
+import com.mykyntus.dto.dossier.ColumnFilter;
 import com.mykyntus.entity.Team;
 import com.mykyntus.service.DispatchService;
 import com.mykyntus.service.DossierService;
@@ -70,6 +72,33 @@ class DispatchVersionsIntegrationTest {
         assertThat(owners(DAY1)).isEqualTo(day1);
         // the 3 new ones are shared out between the pilots
         assertThat(day2.values().stream().distinct().count()).isEqualTo(3);
+    }
+
+    /** Gather the untouched dossiers of a pilot and share them out again (several pilots, then one). */
+    @Test
+    void gatherAndSpreadAgain() throws Exception {
+        LocalDate day = LocalDate.of(2026, 7, 9);
+        for (String p : List.of("sa", "sb", "sc")) {
+            piloteService.create(new PiloteCreateRequest(p, "secret1", "Pilote " + p));
+        }
+        importService.importSecurisation(0, file("EPS-SP-0001", "EPS-SP-0002", "EPS-SP-0003", "EPS-SP-0004", "EPS-SP-0005", "EPS-SP-0006"), day, "admin.secu");
+        DossierSearchRequest scope = new DossierSearchRequest(day, "EPS-SP", List.of(), null, 0, 50);
+        dispatchService.dispatch(Team.SECURISATION, new DispatchRequest(scope, List.of("sa"), true), "admin.secu");
+
+        // the untouched dossiers of "sa" (all of them here) go to sb and sc, half each
+        List<Long> untouched = dossierService.search(new DossierSearchRequest(day, "EPS-SP",
+                List.of(new ColumnFilter("status:SECURISATION", List.of("UNTOUCHED"), null)), null, 0, 50)).rows().content().stream()
+                .filter(r -> "sa".equals(r.assignedTo())).map(DossierRowResponse::id).toList();
+        assertThat(untouched).hasSize(6);
+        DispatchResult result = dispatchService.spread(Team.SECURISATION, new SpreadRequest(scope, untouched, List.of("sb", "sc")), "admin.secu");
+        assertThat(result.moved()).isEqualTo(6);
+        Map<String, Long> loads = dossierService.search(scope).rows().content().stream()
+                .collect(Collectors.groupingBy(r -> String.valueOf(r.assignedTo()), Collectors.counting()));
+        assertThat(loads).containsEntry("sb", 3L).containsEntry("sc", 3L).doesNotContainKey("sa");
+
+        // then two of them to one pilot
+        dispatchService.spread(Team.SECURISATION, new SpreadRequest(scope, untouched.subList(0, 2), List.of("sa")), "admin.secu");
+        assertThat(dossierService.search(scope).rows().content().stream().filter(r -> "sa".equals(r.assignedTo())).count()).isEqualTo(2);
     }
 
     private Map<String, String> owners(LocalDate day) {

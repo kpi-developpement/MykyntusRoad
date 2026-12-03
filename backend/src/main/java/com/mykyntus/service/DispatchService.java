@@ -152,6 +152,36 @@ public class DispatchService {
         return new DispatchResult(moved, null);
     }
 
+    /**
+     * Chosen dossiers (e.g. the untouched ones gathered from every pilot) shared out between chosen pilots:
+     * equal remaining work (their other dossiers of the scope count), each kind of dossier spread evenly.
+     */
+    @Transactional
+    public DispatchResult spread(Team team, SpreadRequest request, String actor) {
+        if (request.dossierIds() == null || request.dossierIds().isEmpty()) {
+            throw ApiException.badRequest("Aucun dossier sélectionné");
+        }
+        Map<String, AppUser> active = piloteService.activePilotes(team);
+        List<String> pilotes = validPilotes(request.pilotes(), active);
+        List<ScopeRow> scope = scope(team, request.criteria());
+        Set<Long> wanted = new HashSet<>(request.dossierIds());
+        List<ScopeRow> targets = scope.stream().filter(r -> wanted.contains(r.id())).toList();
+        if (targets.isEmpty()) {
+            throw ApiException.badRequest("Ces dossiers ne sont plus dans la date choisie");
+        }
+        Map<String, Integer> base = new LinkedHashMap<>();
+        pilotes.forEach(p -> base.put(p, 0));
+        for (ScopeRow row : scope) {
+            if (!row.treated() && row.assignedTo() != null && !wanted.contains(row.id())) {
+                base.computeIfPresent(row.assignedTo(), (k, v) -> v + 1);
+            }
+        }
+        Map<String, List<Long>> plan = plan(targets, base, scope, pilotes);
+        int moved = apply(team, plan, targets, active, actor, "nouvelle répartition");
+        log.info("Spread {} by {}: {} of {} chosen dossiers between {} pilots", team, actor, moved, targets.size(), pilotes.size());
+        return new DispatchResult(moved, summarize(team, scope(team, request.criteria())));
+    }
+
     /** Moves (part of) the dossiers of a pilot to other pilots, spread equitably. */
     @Transactional
     public DispatchResult transfer(Team team, TransferRequest request, String actor) {
