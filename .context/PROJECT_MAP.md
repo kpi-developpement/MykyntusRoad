@@ -1,11 +1,11 @@
 # Project: MykyntusRoad
-_llm_extractor v3.0 · 2026-12-03 14:32 · 24 files · ~14,803 tokens_
+_llm_extractor v3.0 · 2026-12-03 14:49 · 23 files · ~14,762 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Tailwind, TypeScript
-**Files:** tsx 145, java 142, ts 42, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
+**Files:** tsx 146, java 143, ts 42, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
 **Manifests:**
 - `frontend/package.json` — scripts: dev=`next dev -p 3955` | build=`next build` | start=`next start -p 3955` | lint=`eslint` · deps: lucide-react@1.76.0, motion@14.14.0, next@16.4.6, react@19.3.0, react-dom@19.3.0 · devDeps: @tailwindcss/turbopack, @types/node, @types/react, @types/react-dom, eslint, eslint-config-next, tailwindcss, typescript
 
@@ -20,7 +20,7 @@ _llm_extractor v3.0 · 2026-12-03 14:32 · 24 files · ~14,803 tokens_
 - **SecTeamController**: GET /api/sec/pilotes (pilotes) · POST /api/sec/pilotes (createPilote) · PUT /api/sec/pilotes/{id} (updatePilote) · DELETE /api/sec/pilotes/{id} (deletePilote) · POST /api/sec/dispatch/summary (summary) · POST /api/sec/dispatch (dispatch) · POST /api/sec/dispatch/assign (assign) · POST /api/sec/dispatch/transfer (transfer) · POST /api/sec/dispatch/unassign (unassign)
 - **SecurisationController**: GET /api/sec/sources (sources) · POST /api/sec/imports/{slot} (importFile) · GET /api/sec/imports (history)
 - **SourceColumnController**: GET /api/source-columns (findAll) · PUT /api/source-columns/{id} (update)
-- **TeamController**: GET /api/teams/{team}/pilotes (pilotes) · POST /api/teams/{team}/dispatch/summary (summary) · POST /api/teams/{team}/dispatch (dispatch) · POST /api/teams/{team}/dispatch/assign (assign) · POST /api/teams/{team}/dispatch/transfer (transfer) · POST /api/teams/{team}/dispatch/unassign (unassign)
+- **TeamController**: GET /api/teams/{team}/pilotes (pilotes) · POST /api/teams/{team}/dispatch/summary (summary) · POST /api/teams/{team}/dispatch (dispatch) · POST /api/teams/{team}/dispatch/assign (assign) · POST /api/teams/{team}/dispatch/spread (spread) · POST /api/teams/{team}/dispatch/transfer (transfer) · POST /api/teams/{team}/dispatch/unassign (unassign)
 - **UserController**: GET /api/users (findAll) · POST /api/users (create) · PUT /api/users/{id} (update) · DELETE /api/users/{id} (delete)
 
 ### Front routes
@@ -51,7 +51,7 @@ MykyntusRoad/
             SourceColumnController.java [sig]
             TeamController.java [sig]
             UserController.java [sig]
-          dto/ (47 files omitted)
+          dto/ (48 files omitted)
           entity/ (18 files omitted)
           exception/
             GlobalExceptionHandler.java [sig]
@@ -80,7 +80,7 @@ MykyntusRoad/
         globals.css [omitted]
       login/ (2 files omitted)
       pilote/ (2 files omitted)
-      securisation/ (16 files omitted)
+      securisation/ (17 files omitted)
       shared/
         components/ (95 files omitted)
         context/ (2 files omitted)
@@ -88,12 +88,11 @@ MykyntusRoad/
         hooks/ (11 files omitted)
         pages/ (7 files omitted)
         services/
-          importService.ts [sig]
           preferenceService.ts
           secService.ts
           teamService.ts
           userService.ts
-          … +6 files omitted
+          … +7 files omitted
         types/
           index.ts
           navigation.ts [omitted]
@@ -643,6 +642,9 @@ public class TeamController {
     @PostMapping("/dispatch/assign")
     public DispatchResult assign(@PathVariable String team, @RequestBody AssignRequest request, @AuthenticationPrincipal Jwt jwt) { … }
 
+    @PostMapping("/dispatch/spread")
+    public DispatchResult spread(@PathVariable String team, @RequestBody SpreadRequest request, @AuthenticationPrincipal Jwt jwt) { … }
+
     @PostMapping("/dispatch/transfer")
     public DispatchResult transfer(@PathVariable String team, @RequestBody TransferRequest request, @AuthenticationPrincipal Jwt jwt) { … }
 
@@ -781,19 +783,6 @@ import { homeFor, useAuth } from "@/shared/context/AuthContext";
 export default function Home() { … }
 ```
 
-### frontend/src/shared/services/importService.ts · signatures only
-```ts
-import { api } from "./api";
-import type { ImportBatch, ImportResult, SourceColumn } from "../types";
-
-export const importService = {
-  upload: (file: File, date?: string, onProgress?: (ratio: number) => void) => { … },
-  history: () => api.get<ImportBatch[]>("/api/imports"),
-  sourceColumns: () => api.get<SourceColumn[]>("/api/source-columns"),
-  setColumnVisible: (id: number, visible: boolean) => api.put<SourceColumn>(`/api/source-columns/${id}`, { visible }),
-};
-```
-
 ### frontend/src/shared/services/preferenceService.ts
 ```ts
 import { api } from "./api";
@@ -862,6 +851,8 @@ export const teamService = {
     api.post<DispatchResult>(`/api/teams/${team}/dispatch`, { criteria: toBody(criteria), pilotes, onlyUnassigned }),
   assign: (team: Team, dossierIds: number[], pilote: string | null) =>
     api.post<DispatchResult>(`/api/teams/${team}/dispatch/assign`, { dossierIds, pilote }),
+  spread: (team: Team, criteria: DossierCriteria, dossierIds: number[], pilotes: string[]) =>
+    api.post<DispatchResult>(`/api/teams/${team}/dispatch/spread`, { criteria: toBody(criteria), dossierIds, pilotes }),
   transfer: (team: Team, criteria: DossierCriteria, from: string, to: string[], count: number | null, includeTreated = false) =>
     api.post<DispatchResult>(`/api/teams/${team}/dispatch/transfer`, { criteria: toBody(criteria), from, to, count, includeTreated }),
   unassign: (team: Team, criteria: DossierCriteria, pilote: string | null, includeTreated = false) =>
@@ -1398,4 +1389,4 @@ export interface PilotWork {
 }
 ```
 ## Not included
-- omitted (budget): 334 files — see `[omitted]` in Structure
+- omitted (budget): 337 files — see `[omitted]` in Structure
