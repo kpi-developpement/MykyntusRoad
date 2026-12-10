@@ -59,6 +59,18 @@ public class TeamController {
         return dispatchService.repair(managed(team, jwt), criteria, true, jwt.getSubject());
     }
 
+    /** What "Rendre à chacun ses dossiers" would do. */
+    @PostMapping("/dispatch/restore-owners/preview")
+    public RestoreOwnersResult restoreOwnersPreview(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) {
+        return dispatchService.restoreOwners(managed(team, jwt), criteria, false, jwt.getSubject());
+    }
+
+    /** Every dossier back to its pilot: the ones he worked and the ones he had untouched. */
+    @PostMapping("/dispatch/restore-owners")
+    public RestoreOwnersResult restoreOwners(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) {
+        return dispatchService.restoreOwners(managed(team, jwt), criteria, true, jwt.getSubject());
+    }
+
     /** Chosen dossiers shared out between chosen pilots. */
     @PostMapping("/dispatch/spread")
     public DispatchResult spread(@PathVariable String team, @RequestBody SpreadRequest request, @AuthenticationPrincipal Jwt jwt) {

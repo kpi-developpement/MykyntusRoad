@@ -8,6 +8,9 @@ import com.mykyntus.dto.sec.PiloteCreateRequest;
 import com.mykyntus.dto.sec.SpreadRequest;
 import com.mykyntus.dto.sec.AssignRequest;
 import com.mykyntus.dto.sec.RepairResult;
+import com.mykyntus.dto.sec.RestoreOwnersResult;
+import com.mykyntus.dto.importing.ImportResultResponse;
+import com.mykyntus.service.BatchService;
 import com.mykyntus.entity.Role;
 import com.mykyntus.security.CurrentUser;
 import com.mykyntus.service.DossierValueService;
@@ -54,6 +57,8 @@ class DispatchVersionsIntegrationTest {
     DispatchService dispatchService;
     @Autowired
     DossierValueService valueService;
+    @Autowired
+    BatchService batchService;
 
     @Test
     void newVersionsStayWithTheirPilot() throws Exception {
@@ -175,6 +180,38 @@ class DispatchVersionsIntegrationTest {
         importService.importSecurisation(0, file("EPS-EQ-0201", "EPS-EQ-0202", "EPS-EQ-0203"), day, "admin.secu");
         dispatchService.dispatch(Team.SECURISATION, new DispatchRequest(scope, List.of("qa", "qb", "qc"), true, false, Map.of("qa", 0, "qb", 3, "qc", 0)), "admin.secu");
         assertThat(loads(scope).get("qb")).isEqualTo(after.get("qb") + 3);
+    }
+
+    /** File cancelled by mistake, injected again, dispatched wrong: everyone gets his dossiers back, touched or not. */
+    @Test
+    void giveEveryoneHisDossiersBack() throws Exception {
+        LocalDate day = LocalDate.of(2026, 7, 25);
+        for (String p : List.of("oa", "ob", "oc")) {
+            piloteService.create(new PiloteCreateRequest(p, "secret1", "Pilote " + p));
+        }
+        String[] eps = {"EPS-OW-0001", "EPS-OW-0002", "EPS-OW-0003", "EPS-OW-0004", "EPS-OW-0005", "EPS-OW-0006", "EPS-OW-0007", "EPS-OW-0008"};
+        ImportResultResponse file = importService.importSecurisation(0, file(eps), day, "admin.secu");
+        DossierSearchRequest scope = new DossierSearchRequest(day, "EPS-OW", List.of(), null, 0, 50);
+        Map<String, Long> id = dossierService.search(scope).rows().content().stream()
+                .collect(Collectors.toMap(DossierRowResponse::idExterne, DossierRowResponse::id));
+        dispatchService.assign(Team.SECURISATION, new AssignRequest(List.of(id.get(eps[0]), id.get(eps[1]), id.get(eps[2]), id.get(eps[3])), "oa"), "admin.secu");
+        dispatchService.assign(Team.SECURISATION, new AssignRequest(List.of(id.get(eps[4]), id.get(eps[5]), id.get(eps[6]), id.get(eps[7])), "ob"), "admin.secu");
+        Long comment = dossierService.search(scope).fields().stream().filter(f -> f.code().equals("sec_commentaire")).findFirst().orElseThrow().id();
+        valueService.updateValue(id.get(eps[0]), comment, "fait", new CurrentUser("oa", Role.PILOTE_SECURISATION));
+        valueService.updateValue(id.get(eps[1]), comment, "fait", new CurrentUser("oa", Role.PILOTE_SECURISATION));
+
+        // cancelled by mistake, injected again, then dispatched wrong (everything to oc)
+        batchService.rollback(file.batchId(), new CurrentUser("admin.secu", Role.ADMIN_SECURISATION));
+        importService.importSecurisation(0, file(eps), day, "admin.secu");
+        dispatchService.assign(Team.SECURISATION, new AssignRequest(List.copyOf(id.values()), "oc"), "admin.secu");
+
+        RestoreOwnersResult preview = dispatchService.restoreOwners(Team.SECURISATION, scope, false, "admin.secu");
+        assertThat(preview.worked()).isEqualTo(2);
+        assertThat(preview.untouched()).isEqualTo(6);
+        dispatchService.restoreOwners(Team.SECURISATION, scope, true, "admin.secu");
+        Map<String, String> after = owners(day, "EPS-OW");
+        for (int i = 0; i < 4; i++) assertThat(after.get(eps[i])).as(eps[i]).isEqualTo("oa");
+        for (int i = 4; i < 8; i++) assertThat(after.get(eps[i])).as(eps[i]).isEqualTo("ob");
     }
 
     private Map<String, Long> loads(DossierSearchRequest scope) {

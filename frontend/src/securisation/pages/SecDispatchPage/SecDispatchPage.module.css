@@ -728,3 +728,17 @@
   justify-content: space-between;
   gap: 0.75rem;
 }
+
+/* "Rendre à chacun ses dossiers": green variant of the repair action */
+.giveBack {
+  border-color: rgb(16 185 129 / 0.5);
+  background: linear-gradient(165deg, #ecfdf5, #f0fdfa);
+}
+
+.giveBack:hover {
+  box-shadow: 0 14px 28px -18px rgb(5 150 105 / 0.6);
+}
+
+.giveBack .repairIcon {
+  background: linear-gradient(140deg, #10b981, #047857);
+}

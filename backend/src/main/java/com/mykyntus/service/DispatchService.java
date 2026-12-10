@@ -224,6 +224,102 @@ public class DispatchService {
         return new RepairResult(returned, gathered, kept, orphans, summarize(team, scope(team, criteria)));
     }
 
+    /**
+     * Gives every dossier of the scope back to its pilot, as before a cancellation / a wrong dispatch:
+     * a worked dossier to the pilot who worked on it, an untouched one to the pilot who had it (the last
+     * one before the latest cancellation of the dossier, otherwise its last pilot). Dossiers that never had
+     * an active pilot are left as they are.
+     *
+     * @param write false = what would be done (preview)
+     */
+    @Transactional
+    public RestoreOwnersResult restoreOwners(Team team, DossierSearchRequest criteria, boolean write, String actor) {
+        Map<String, AppUser> active = piloteService.activePilotes(team);
+        List<AppUser> all = piloteService.allPilotes(team);
+        Set<String> teamPilots = all.stream().map(AppUser::getUsername).collect(Collectors.toSet());
+        // the life cycle writes display names
+        Map<String, String> usernames = new HashMap<>();
+        all.forEach(u -> usernames.putIfAbsent(PiloteService.displayName(u).trim(), u.getUsername()));
+        all.forEach(u -> usernames.put(u.getUsername(), u.getUsername()));
+
+        List<ScopeRow> scope = scope(team, criteria);
+        List<Long> ids = scope.stream().map(ScopeRow::id).toList();
+        Map<Long, String> worker = lastWriters(team, ids, teamPilots);
+        Map<Long, String> owner = formerOwners(team, ids, usernames);
+
+        Map<String, List<Long>> plan = new HashMap<>();
+        long worked = 0;
+        long untouched = 0;
+        long kept = 0;
+        long unknown = 0;
+        for (ScopeRow row : scope) {
+            String w = worker.get(row.id());
+            String target = w != null && active.containsKey(w) ? w : null;
+            boolean touched = target != null;
+            if (target == null && w == null) {
+                String o = owner.get(row.id());
+                target = o != null && active.containsKey(o) ? o : null;
+            }
+            if (target == null) {
+                unknown++;
+            } else if (target.equals(row.assignedTo())) {
+                kept++;
+            } else {
+                plan.computeIfAbsent(target, k -> new ArrayList<>()).add(row.id());
+                if (touched) worked++;
+                else untouched++;
+            }
+        }
+        if (!write) {
+            return new RestoreOwnersResult(worked, untouched, kept, unknown, null);
+        }
+        apply(team, plan, scope, active, actor, "rendu à son pilote d'avant");
+        log.info("Restore owners {} by {}: {} worked + {} untouched given back", team, actor, worked, untouched);
+        return new RestoreOwnersResult(worked, untouched, kept, unknown, summarize(team, scope(team, criteria)));
+    }
+
+    /**
+     * dossier id -> the pilot who had it: the last one given by the dispatch before the latest cancellation
+     * of the dossier (its file cancelled by mistake), or its last pilot ever when it was never cancelled.
+     */
+    private Map<Long, String> formerOwners(Team team, List<Long> ids, Map<String, String> usernames) {
+        Map<Long, String> owners = new HashMap<>();
+        Map<Long, Boolean> frozen = new HashMap<>();
+        for (int i = 0; i < ids.size(); i += CHUNK) {
+            List<com.mykyntus.entity.DossierEvent> events = em.createQuery(
+                            "select e from DossierEvent e where e.dossier.id in :ids and (e.type = :cancelled"
+                                    + " or (e.type = :assigned and e.section = :section and e.fieldLabel = :label))"
+                                    + " order by e.at desc, e.id desc", com.mykyntus.entity.DossierEvent.class)
+                    .setParameter("ids", ids.subList(i, Math.min(i + CHUNK, ids.size())))
+                    .setParameter("cancelled", com.mykyntus.entity.EventType.IMPORT_CANCELLED)
+                    .setParameter("assigned", com.mykyntus.entity.EventType.ASSIGNED)
+                    .setParameter("section", team.section())
+                    .setParameter("label", team.label())
+                    .getResultList();
+            // newest first: before a cancellation, the first non-empty assignment is the owner of that time
+            Map<Long, String> lastEver = new HashMap<>();
+            Map<Long, Boolean> afterCancel = new HashMap<>();
+            for (com.mykyntus.entity.DossierEvent e : events) {
+                Long id = e.getDossier().getId();
+                if (e.getType() == com.mykyntus.entity.EventType.IMPORT_CANCELLED) {
+                    afterCancel.putIfAbsent(id, true);
+                    continue;
+                }
+                String u = e.getNewValue() == null ? null : usernames.get(e.getNewValue().trim());
+                if (u == null) {
+                    continue;
+                }
+                lastEver.putIfAbsent(id, u);
+                if (Boolean.TRUE.equals(afterCancel.get(id)) && !Boolean.TRUE.equals(frozen.get(id))) {
+                    owners.put(id, u);
+                    frozen.put(id, true);
+                }
+            }
+            lastEver.forEach(owners::putIfAbsent);
+        }
+        return owners;
+    }
+
     /** dossier id -> the pilot of the team who last wrote a value in the team's section (import defaults left out). */
     private Map<Long, String> lastWriters(Team team, List<Long> ids, Set<String> teamPilots) {
         Map<Long, String> writers = new HashMap<>();

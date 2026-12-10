@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, ArrowRightLeft, Inbox, ListChecks, MousePointerClick, Wrench, RefreshCw, Shuffle, UserMinus, UserPlus, X } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, History, Inbox, ListChecks, MousePointerClick, Wrench, RefreshCw, Shuffle, UserMinus, UserPlus, X } from "lucide-react";
 import { Avatar1 } from "@/shared/components/avatar/Avatar1/Avatar1";
 import { IconButton } from "@/shared/components/button/IconButton/IconButton";
 import { LinkButton } from "@/shared/components/button/LinkButton/LinkButton";
@@ -206,6 +206,41 @@ export function SecDispatchPage({
       reload();
     } catch (e) {
       toast.error("Remise en ordre impossible", e instanceof Error ? e.message : undefined);
+    } finally {
+      setRepairing(false);
+    }
+  }
+
+  /** Every dossier back to its pilot of before (worked or not), e.g. after a file cancelled by mistake. */
+  async function restoreOwners() {
+    try {
+      const p = await teamService.restoreOwnersPreview(team, criteria);
+      if (p.worked + p.untouched === 0) {
+        toast.info("Chacun a déjà ses dossiers", `${p.kept} dossier(s) déjà chez leur pilote.`);
+        return;
+      }
+      const ok = await confirm({
+        title: "Rendre à chacun ses dossiers ?",
+        tone: "primary",
+        confirmLabel: "Rendre les dossiers",
+        cancelLabel: "Annuler",
+        description: (
+          <span>
+            {date ? `Dossiers du ${formatDateLong(date)}` : "Toutes dates"} : <strong>{p.worked} dossier(s) travaillé(s)</strong> reviennent au pilote qui
+            les a travaillés et <strong>{p.untouched} dossier(s) non touché(s)</strong> reviennent au pilote qui les avait (avant l&apos;annulation s&apos;il
+            y en a eu une).
+            {p.unknown > 0 && ` ${p.unknown} dossier(s) sans pilote d'avant restent tels quels.`} Les saisies ne bougent pas.
+          </span>
+        ),
+      });
+      if (!ok) return;
+      setRepairing(true);
+      const res = await teamService.restoreOwners(team, criteria);
+      if (res.summary) setSummary(res.summary);
+      toast.success("Dossiers rendus", `${res.worked} travaillé(s) + ${res.untouched} non touché(s) rendus à leur pilote`);
+      reload();
+    } catch (e) {
+      toast.error("Impossible de rendre les dossiers", e instanceof Error ? e.message : undefined);
     } finally {
       setRepairing(false);
     }
@@ -437,6 +472,20 @@ export function SecDispatchPage({
                 </span>
               </span>
             </div>
+            <button type="button" className={cn(styles.option, styles.repair, styles.giveBack)} onClick={restoreOwners} disabled={repairing}>
+              <span className={styles.repairIcon}>
+                <History aria-hidden />
+              </span>
+              <span>
+                <span className={styles.optionTitle} style={{ display: "block" }}>
+                  Rendre à chacun ses dossiers
+                </span>
+                <span className={styles.optionText}>
+                  Après une annulation ou un mauvais dispatch : chaque pilote récupère ses dossiers travaillés et aussi ceux qu&apos;il avait sans y
+                  toucher.
+                </span>
+              </span>
+            </button>
             <button type="button" className={cn(styles.option, styles.repair)} onClick={repair} disabled={repairing}>
               <span className={styles.repairIcon}>
                 <Wrench aria-hidden />
