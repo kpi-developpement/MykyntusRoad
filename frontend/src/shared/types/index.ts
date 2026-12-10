@@ -473,6 +473,8 @@ export interface PiloteLoad {
   assigned: number;
   treated: number;
   flags: Record<string, number>;
+  /** Given to him but nobody touched them yet (can be shared out again). */
+  untouched: number;
 }
 
 export interface DispatchSummary {

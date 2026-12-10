@@ -22,6 +22,7 @@ import { formatDateLong, tomorrow } from "@/shared/utils/date";
 import { FlagMixBar } from "../../components/dispatch/FlagMixBar";
 import { TransferModal } from "../../components/dispatch/TransferModal";
 import { ReassignPanel, type ReassignSource } from "../../components/dispatch/ReassignPanel";
+import { PartsEditor, equalParts } from "../../components/dispatch/PartsEditor";
 import styles from "./SecDispatchPage.module.css";
 import { FxLayers } from "@/shared/fx/FxLayers";
 
@@ -78,6 +79,10 @@ export function SecDispatchPage({
   const [selected, setSelected] = useState<string[] | null>(null);
   // one kind of dispatch: what is given stays given; only the admin changes it by hand
   const [repairing, setRepairing] = useState(false);
+  // share out again the given dossiers nobody touched (a pilot joins the team)
+  const [untouchedToo, setUntouchedToo] = useState(false);
+  // parts chosen by hand (null = equal parts)
+  const [parts, setParts] = useState<Record<string, number> | null>(null);
   const [running, setRunning] = useState(false);
   const [transferFrom, setTransferFrom] = useState<PiloteLoad | null>(null);
   // "Reprendre & redistribuer": whose dossiers are listed
@@ -128,33 +133,34 @@ export function SecDispatchPage({
   const active = pilotes.filter((p) => p.active);
   const chosen = (selected ?? []).filter((u) => active.some((p) => p.username === u));
 
-  // what the dispatch will do (same rule as the server: equal remaining work)
+  // what the dispatch will do (same rule as the server: equal parts of this dispatch, or the chosen parts)
+  const untouchedTotal = active.reduce((s, p) => s + (p.untouched ?? 0), 0);
   const preview = useMemo(() => {
     if (!summary) return { toDispatch: 0, add: new Map<string, number>() };
     const sel = active.filter((p) => chosen.includes(p.username));
-    const base = new Map(sel.map((p) => [p.username, p.assigned - p.treated]));
     // dossiers of a deactivated (or deleted) pilot are dispatched again too
     const inactiveUntreated = pilotes.filter((p) => !p.active).reduce((s, p) => s + (p.assigned - p.treated), 0);
-    const toDispatch =
-      summary.unassigned - countTreatedUnassigned(summary) + inactiveUntreated;
-    const add = new Map<string, number>(sel.map((p) => [p.username, 0]));
-    for (let i = 0; i < Math.max(0, toDispatch) && sel.length; i++) {
-      let best = sel[0].username;
-      for (const p of sel) {
-        const load = (base.get(p.username) ?? 0) + (add.get(p.username) ?? 0);
-        const bestLoad = (base.get(best) ?? 0) + (add.get(best) ?? 0);
-        if (load < bestLoad) best = p.username;
-      }
-      add.set(best, (add.get(best) ?? 0) + 1);
-    }
-    return { toDispatch: Math.max(0, toDispatch), add };
-  }, [summary, active, pilotes, chosen]);
+    const toDispatch = Math.max(0, summary.unassigned - countTreatedUnassigned(summary) + inactiveUntreated + (untouchedTotal && untouchedToo ? untouchedTotal : 0));
+    const given = parts ?? equalParts(toDispatch, sel.map((p) => p.username));
+    const add = new Map<string, number>(sel.map((p) => [p.username, given[p.username] ?? 0]));
+    return { toDispatch, add };
+  }, [summary, active, pilotes, chosen, untouchedToo, untouchedTotal, parts]);
+  const partsTotal = parts ? chosen.reduce((s, u) => s + (parts[u] ?? 0), 0) : 0;
+  const partsOver = !!parts && partsTotal > preview.toDispatch;
 
   async function runDispatch() {
     if (!chosen.length) return;
     setRunning(true);
     try {
-      const res = await teamService.dispatch(team, criteria, chosen, true);
+      const res = await teamService.dispatch(
+        team,
+        criteria,
+        chosen,
+        untouchedToo,
+        parts ? Object.fromEntries(chosen.map((u) => [u, parts[u] ?? 0])) : null,
+      );
+      setParts(null);
+      setUntouchedToo(false);
       if (res.summary) setSummary(res.summary);
       if (res.moved > 0)
         toast.success(
@@ -308,9 +314,20 @@ export function SecDispatchPage({
                   {preview.toDispatch}
                 </motion.div>
                 <p className={styles.bigLabel}>
-                  dossier(s) sans pilote, {date ? formatDateLong(date) : "toutes dates"}
+                  dossier(s) {untouchedToo ? "à répartir" : "sans pilote"}, {date ? formatDateLong(date) : "toutes dates"}
                 </p>
               </div>
+              {untouchedTotal > 0 && (
+                <button type="button" role="switch" aria-checked={untouchedToo} onClick={() => setUntouchedToo((v) => !v)} className={cn(styles.untouched, untouchedToo && styles.untouchedOn)}>
+                  <span className={styles.switch}>
+                    <i />
+                  </span>
+                  <span>
+                    <b>+ {untouchedTotal} donné(s) non touché(s)</b>
+                    <span>Les répartir à nouveau (ex. un pilote arrive). Les dossiers déjà travaillés ne bougent pas.</span>
+                  </span>
+                </button>
+              )}
               <div className={styles.split} aria-hidden>
                 <span style={{ width: pct(treated), background: "#12b5a6" }} />
                 <span style={{ width: pct(assignedOpen), background: "#2f6bff" }} />
@@ -382,7 +399,17 @@ export function SecDispatchPage({
               })}
             </div>
           )}
-          <p className={styles.hint}>Le chiffre bleu montre combien chaque pilote va recevoir.</p>
+          <div className={styles.partsRow}>
+            <p className={styles.hint}>Le chiffre bleu : ce que chacun reçoit{parts ? " (parts choisies)" : ", à parts égales"}.</p>
+            <button
+              type="button"
+              className={styles.linkBtn}
+              onClick={() => setParts(parts ? null : equalParts(preview.toDispatch, chosen))}
+              disabled={!chosen.length || preview.toDispatch === 0}
+            >
+              {parts ? "Parts égales" : "Ajuster les parts"}
+            </button>
+          </div>
         </section>
 
         <span className={styles.arrow} aria-hidden>
@@ -427,14 +454,29 @@ export function SecDispatchPage({
           </div>
           <div className={styles.go}>
             <Magnetic strength={0.08} className="w-full">
-              <button type="button" className={styles.goBtn} disabled={!chosen.length || preview.toDispatch === 0 || running} onClick={runDispatch}>
+              <button type="button" className={styles.goBtn} disabled={!chosen.length || preview.toDispatch === 0 || running || partsOver} onClick={runDispatch}>
                 <Shuffle aria-hidden />
-                {running ? "Répartition…" : preview.toDispatch === 0 ? "Rien à répartir" : `Répartir ${preview.toDispatch} dossier(s)`}
+                {running
+                  ? "Répartition…"
+                  : preview.toDispatch === 0
+                    ? "Rien à répartir"
+                    : partsOver
+                      ? "Parts trop grandes"
+                      : `Répartir ${parts ? Math.min(partsTotal, preview.toDispatch) : preview.toDispatch} dossier(s)`}
               </button>
             </Magnetic>
           </div>
         </section>
       </div>
+
+      {parts && summary && (
+        <PartsEditor
+          pilotes={active.filter((p) => chosen.includes(p.username))}
+          total={preview.toDispatch}
+          parts={parts}
+          onChange={setParts}
+        />
+      )}
 
       {/* the team */}
       <div className={styles.teamHead}>

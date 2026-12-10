@@ -13,6 +13,6 @@ public record DispatchSummary(long total, long treated, long unassigned, Map<Str
 
     /** Load of one pilot: dossiers assigned, treated, remaining and their flags. */
     public record PiloteLoad(String username, String fullName, boolean active, long assigned, long treated,
-                             Map<String, Long> flags) {
+                             Map<String, Long> flags, long untouched) {
     }
 }
