@@ -1,6 +1,6 @@
 import { api } from "./api";
 import { toBody } from "./dossierService";
-import type { DispatchResult, DispatchSummary, DossierCriteria, Pilote, RepairResult, Team } from "../types";
+import type { DispatchResult, DispatchSummary, DossierCriteria, Pilote, RepairResult, RestoreOwnersResult, Team } from "../types";
 
 /** Pilots of a team, and the dispatch of the sécurisation team (sécurisation admin). */
 export const teamService = {
@@ -14,6 +14,10 @@ export const teamService = {
     api.post<DispatchResult>(`/api/teams/${team}/dispatch`, { criteria: toBody(criteria), pilotes, onlyUnassigned: true, includeUntouched, quotas }),
   assign: (team: Team, dossierIds: number[], pilote: string | null) =>
     api.post<DispatchResult>(`/api/teams/${team}/dispatch/assign`, { dossierIds, pilote }),
+  /** "Rendre à chacun ses dossiers": worked and untouched dossiers back to their pilot of before. */
+  restoreOwnersPreview: (team: Team, criteria: DossierCriteria) =>
+    api.post<RestoreOwnersResult>(`/api/teams/${team}/dispatch/restore-owners/preview`, toBody(criteria)),
+  restoreOwners: (team: Team, criteria: DossierCriteria) => api.post<RestoreOwnersResult>(`/api/teams/${team}/dispatch/restore-owners`, toBody(criteria)),
   /** "Remettre en ordre": worked dossiers back to their pilot, untouched ones taken back. */
   repairPreview: (team: Team, criteria: DossierCriteria) => api.post<RepairResult>(`/api/teams/${team}/dispatch/repair/preview`, toBody(criteria)),
   repair: (team: Team, criteria: DossierCriteria) => api.post<RepairResult>(`/api/teams/${team}/dispatch/repair`, toBody(criteria)),

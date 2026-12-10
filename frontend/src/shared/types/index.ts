@@ -485,6 +485,18 @@ export interface DispatchSummary {
   pilotes: PiloteLoad[];
 }
 
+/** "Rendre à chacun ses dossiers": every dossier back to the pilot it belonged to. */
+export interface RestoreOwnersResult {
+  /** Worked dossiers given back to the pilot who worked them. */
+  worked: number;
+  /** Untouched dossiers given back to the pilot who had them. */
+  untouched: number;
+  kept: number;
+  /** Never had an (active) pilot: left as they are. */
+  unknown: number;
+  summary: DispatchSummary | null;
+}
+
 /** "Remettre en ordre" of a dispatch scope. */
 export interface RepairResult {
   /** Worked dossiers given back to the pilot who worked them. */
