@@ -65,41 +65,42 @@ public class DispatchService {
         List<String> pilotes = validPilotes(request.pilotes(), active);
         List<ScopeRow> scope = scope(team, request.criteria());
 
-        Map<String, Integer> base = new LinkedHashMap<>();
-        pilotes.forEach(p -> base.put(p, 0));
+        // what is shared out: dossiers without (active) pilot, and on demand the given ones nobody touched yet
+        Set<Long> touched = request.untouchedToo()
+                ? lastWriters(team, scope.stream().filter(r -> r.assignedTo() != null && !r.treated()).map(ScopeRow::id).toList(),
+                        piloteService.allPilotes(team).stream().map(AppUser::getUsername).collect(Collectors.toSet())).keySet()
+                : Set.of();
         List<ScopeRow> targets = new ArrayList<>();
         for (ScopeRow row : scope) {
             if (row.treated()) {
                 continue;
             }
-            boolean keep = request.onlyUnassigned() && row.assignedTo() != null && active.containsKey(row.assignedTo());
-            if (keep) {
-                // already with an active pilot: counts in his load if he is part of the dispatch
-                base.computeIfPresent(row.assignedTo(), (k, v) -> v + 1);
-            } else {
+            boolean held = row.assignedTo() != null && active.containsKey(row.assignedTo());
+            boolean again = held && request.untouchedToo() && !touched.contains(row.id());
+            if (!held || again || !request.onlyUnassigned()) {
                 targets.add(row);
             }
         }
-        // "Compléter": an EPS already worked by a pilot of the dispatch stays with him, whatever its date
-        // (a new version of the dossier is not shared out again). Only "Tout redistribuer" starts afresh.
+
+        // an EPS already followed by a pilot of the dispatch (another date) goes back to him
+        Map<String, Integer> base = new LinkedHashMap<>();
+        pilotes.forEach(p -> base.put(p, 0));
         Map<String, List<Long>> followed = new LinkedHashMap<>();
-        List<ScopeRow> spread = targets;
-        if (request.onlyUnassigned() && !targets.isEmpty()) {
-            Map<Long, String> owners = ownersOfOtherVersions(team, targets.stream().map(ScopeRow::id).toList());
-            spread = new ArrayList<>();
-            for (ScopeRow row : targets) {
-                String owner = owners.get(row.id());
-                if (owner != null && base.containsKey(owner)) {
-                    followed.computeIfAbsent(owner, k -> new ArrayList<>()).add(row.id());
-                    base.merge(owner, 1, Integer::sum);
-                } else {
-                    spread.add(row);
-                }
+        List<ScopeRow> spread = new ArrayList<>();
+        Map<Long, String> owners = targets.isEmpty() ? Map.of() : ownersOfOtherVersions(team, targets.stream().map(ScopeRow::id).toList());
+        for (ScopeRow row : targets) {
+            String owner = owners.get(row.id());
+            if (owner != null && base.containsKey(owner)) {
+                followed.computeIfAbsent(owner, k -> new ArrayList<>()).add(row.id());
+                base.merge(owner, 1, Integer::sum);
+            } else {
+                spread.add(row);
             }
         }
         int kept = followed.isEmpty() ? 0 : apply(team, followed, targets, active, actor, "dispatch, même pilote que l'autre version de l'EPS");
-        Map<String, List<Long>> plan = plan(spread, base, scope, pilotes);
-        int moved = kept + apply(team, plan, spread, active, actor, "dispatch");
+        // equal parts of THIS dispatch (or the parts chosen by the admin); the other dossiers of the pilots do not count
+        Map<String, List<Long>> plan = plan(spread, base, scope, pilotes, request.quotas());
+        int moved = kept + apply(team, plan, spread, active, actor, request.quotas() == null ? "dispatch" : "dispatch (parts choisies)");
         log.info("Dispatch {} by {}: {} dossiers between {} pilots ({} with the pilot of another version)", team, actor, moved, pilotes.size(), kept);
         return new DispatchResult(moved, summarize(team, scope(team, request.criteria())), kept);
     }
@@ -169,13 +170,9 @@ public class DispatchService {
         if (targets.isEmpty()) {
             throw ApiException.badRequest("Ces dossiers ne sont plus dans la date choisie");
         }
+        // equal parts of the chosen dossiers
         Map<String, Integer> base = new LinkedHashMap<>();
         pilotes.forEach(p -> base.put(p, 0));
-        for (ScopeRow row : scope) {
-            if (!row.treated() && row.assignedTo() != null && !wanted.contains(row.id())) {
-                base.computeIfPresent(row.assignedTo(), (k, v) -> v + 1);
-            }
-        }
         Map<String, List<Long>> plan = plan(targets, base, scope, pilotes);
         int moved = apply(team, plan, targets, active, actor, "nouvelle répartition");
         log.info("Spread {} by {}: {} of {} chosen dossiers between {} pilots", team, actor, moved, targets.size(), pilotes.size());
@@ -301,21 +298,39 @@ public class DispatchService {
      * goes to the pilot with remaining room who has the fewest dossiers of that kind.
      */
     private Map<String, List<Long>> plan(List<ScopeRow> targets, Map<String, Integer> base, List<ScopeRow> scope, List<String> pilotes) {
+        return plan(targets, base, scope, pilotes, null);
+    }
+
+    /**
+     * @param quotas how many dossiers each pilot receives in total in this operation (base included);
+     *               null = equal final loads. What does not fit in the quotas is left where it is.
+     */
+    private Map<String, List<Long>> plan(List<ScopeRow> targets, Map<String, Integer> base, List<ScopeRow> scope, List<String> pilotes,
+                                         Map<String, Integer> quotas) {
         Map<String, List<Long>> plan = new LinkedHashMap<>();
         pilotes.forEach(p -> plan.put(p, new ArrayList<>()));
         if (targets.isEmpty()) {
             return plan;
         }
-        // 1. room of each pilot: one dossier at a time to the least loaded
+        // 1. room of each pilot: the chosen parts, or one dossier at a time to the least loaded
         Map<String, Integer> room = new HashMap<>();
-        PriorityQueue<String> queue = new PriorityQueue<>(Comparator
-                .comparingInt((String p) -> base.get(p) + room.getOrDefault(p, 0))
-                .thenComparingInt(pilotes::indexOf));
-        queue.addAll(pilotes);
-        for (int i = 0; i < targets.size(); i++) {
-            String p = queue.poll();
-            room.merge(p, 1, Integer::sum);
-            queue.add(p);
+        if (quotas != null) {
+            int left = targets.size();
+            for (String p : pilotes) {
+                int r = Math.max(0, Math.min(left, quotas.getOrDefault(p, 0) - base.getOrDefault(p, 0)));
+                room.put(p, r);
+                left -= r;
+            }
+        } else {
+            PriorityQueue<String> queue = new PriorityQueue<>(Comparator
+                    .comparingInt((String p) -> base.get(p) + room.getOrDefault(p, 0))
+                    .thenComparingInt(pilotes::indexOf));
+            queue.addAll(pilotes);
+            for (int i = 0; i < targets.size(); i++) {
+                String p = queue.poll();
+                room.merge(p, 1, Integer::sum);
+                queue.add(p);
+            }
         }
         // 2. kind mix: the dossiers already held count too
         Map<String, Map<String, Integer>> kinds = new HashMap<>();
@@ -345,6 +360,10 @@ public class DispatchService {
                 if (a < b || (a == b && room.get(p) > room.get(best))) {
                     best = p;
                 }
+            }
+            if (best == null) {
+                // the chosen parts are full: the rest stays where it is
+                break;
             }
             plan.get(best).add(row.id());
             room.merge(best, -1, Integer::sum);
@@ -433,6 +452,12 @@ public class DispatchService {
     private DispatchSummary summarize(Team team, List<ScopeRow> scope) {
         Map<String, AppUser> all = piloteService.allPilotes(team).stream()
                 .collect(Collectors.toMap(AppUser::getUsername, u -> u));
+        // given but nobody touched yet (can be shared out again)
+        Set<Long> touched = lastWriters(team, scope.stream().filter(r -> r.assignedTo() != null && !r.treated()).map(ScopeRow::id).toList(),
+                all.keySet()).keySet();
+        Map<String, Long> untouched = new HashMap<>();
+        scope.stream().filter(r -> r.assignedTo() != null && !r.treated() && !touched.contains(r.id()))
+                .forEach(r -> untouched.merge(r.assignedTo(), 1L, Long::sum));
         Map<String, long[]> counts = new LinkedHashMap<>();
         Map<String, Map<String, Long>> flags = new HashMap<>();
         Map<String, Long> unassignedFlags = new TreeMap<>(Comparator.comparingInt(DispatchService::rank).thenComparing(c -> c));
@@ -462,7 +487,8 @@ public class DispatchService {
                 .map(e -> {
                     AppUser u = all.get(e.getKey());
                     return new DispatchSummary.PiloteLoad(e.getKey(), u == null ? null : u.getFullName(),
-                            u != null && u.isActive(), e.getValue()[0], e.getValue()[1], flags.getOrDefault(e.getKey(), Map.of()));
+                            u != null && u.isActive(), e.getValue()[0], e.getValue()[1], flags.getOrDefault(e.getKey(), Map.of()),
+                            untouched.getOrDefault(e.getKey(), 0L));
                 })
                 .sorted(Comparator.comparing((DispatchSummary.PiloteLoad l) -> !l.active())
                         .thenComparing(l -> (l.fullName() != null ? l.fullName() : l.username()).toLowerCase()))

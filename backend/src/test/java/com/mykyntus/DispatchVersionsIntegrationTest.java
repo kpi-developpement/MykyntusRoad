@@ -141,6 +141,47 @@ class DispatchVersionsIntegrationTest {
         assertThat(again.returned() + again.gathered()).isZero();
     }
 
+    /** Every dispatch is shared out in equal parts; a new pilot gets his part of the untouched ones; chosen parts. */
+    @Test
+    void equalPartsNewPilotAndChosenParts() throws Exception {
+        LocalDate day = LocalDate.of(2026, 7, 20);
+        for (String p : List.of("qa", "qb", "qc")) {
+            piloteService.create(new PiloteCreateRequest(p, "secret1", "Pilote " + p));
+        }
+        String[] first = {"EPS-EQ-0001", "EPS-EQ-0002", "EPS-EQ-0003", "EPS-EQ-0004", "EPS-EQ-0005", "EPS-EQ-0006", "EPS-EQ-0007", "EPS-EQ-0008"};
+        importService.importSecurisation(0, file(first), day, "admin.secu");
+        DossierSearchRequest scope = new DossierSearchRequest(day, "EPS-EQ", List.of(), null, 0, 50);
+        // qa already holds 8 dossiers
+        dispatchService.dispatch(Team.SECURISATION, new DispatchRequest(scope, List.of("qa"), true), "admin.secu");
+        Long comment = dossierService.search(scope).fields().stream().filter(f -> f.code().equals("sec_commentaire")).findFirst().orElseThrow().id();
+        Long worked = dossierService.search(scope).rows().content().getFirst().id();
+        valueService.updateValue(worked, comment, "fait", new CurrentUser("qa", Role.PILOTE_SECURISATION));
+
+        // a small file: still equal parts between qa and qb (qa's 8 do not count)
+        importService.importSecurisation(0, file("EPS-EQ-0101", "EPS-EQ-0102", "EPS-EQ-0103", "EPS-EQ-0104"), day, "admin.secu");
+        dispatchService.dispatch(Team.SECURISATION, new DispatchRequest(scope, List.of("qa", "qb"), true), "admin.secu");
+        assertThat(loads(scope)).containsEntry("qa", 10L).containsEntry("qb", 2L);
+
+        // a new pilot qc: the untouched ones are shared out again between qa, qb and qc (11 untouched -> 4/4/3)
+        assertThat(dispatchService.summary(Team.SECURISATION, scope).pilotes().stream()
+                .filter(l -> l.username().equals("qa")).findFirst().orElseThrow().untouched()).isEqualTo(9);
+        dispatchService.dispatch(Team.SECURISATION, new DispatchRequest(scope, List.of("qa", "qb", "qc"), true, true, null), "admin.secu");
+        Map<String, Long> after = loads(scope);
+        assertThat(after.values().stream().mapToLong(Long::longValue).sum()).isEqualTo(12);
+        assertThat(after.get("qc")).isBetween(3L, 4L);
+        assertThat(dossierService.search(scope).rows().content().stream().filter(r -> r.id().equals(worked)).findFirst().orElseThrow().assignedTo()).isEqualTo("qa");
+
+        // chosen parts: 3 new dossiers, all to qb
+        importService.importSecurisation(0, file("EPS-EQ-0201", "EPS-EQ-0202", "EPS-EQ-0203"), day, "admin.secu");
+        dispatchService.dispatch(Team.SECURISATION, new DispatchRequest(scope, List.of("qa", "qb", "qc"), true, false, Map.of("qa", 0, "qb", 3, "qc", 0)), "admin.secu");
+        assertThat(loads(scope).get("qb")).isEqualTo(after.get("qb") + 3);
+    }
+
+    private Map<String, Long> loads(DossierSearchRequest scope) {
+        return dossierService.search(scope).rows().content().stream()
+                .collect(Collectors.groupingBy(r -> String.valueOf(r.assignedTo()), Collectors.counting()));
+    }
+
     private Map<String, String> owners(LocalDate day, String search) {
         return dossierService.search(new DossierSearchRequest(day, search, List.of(), null, 0, 50)).rows().content().stream()
                 .collect(Collectors.toMap(DossierRowResponse::idExterne, r -> String.valueOf(r.assignedTo())));

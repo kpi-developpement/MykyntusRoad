@@ -6,8 +6,12 @@ import type { DispatchResult, DispatchSummary, DossierCriteria, Pilote, RepairRe
 export const teamService = {
   pilotes: (team: Team) => api.get<Pilote[]>(`/api/teams/${team}/pilotes`),
   summary: (team: Team, criteria: DossierCriteria) => api.post<DispatchSummary>(`/api/teams/${team}/dispatch/summary`, toBody(criteria)),
-  dispatch: (team: Team, criteria: DossierCriteria, pilotes: string[], onlyUnassigned: boolean) =>
-    api.post<DispatchResult>(`/api/teams/${team}/dispatch`, { criteria: toBody(criteria), pilotes, onlyUnassigned }),
+  /**
+   * @param includeUntouched also share out again the given dossiers nobody touched yet
+   * @param quotas how many each pilot receives (null = equal parts)
+   */
+  dispatch: (team: Team, criteria: DossierCriteria, pilotes: string[], includeUntouched = false, quotas: Record<string, number> | null = null) =>
+    api.post<DispatchResult>(`/api/teams/${team}/dispatch`, { criteria: toBody(criteria), pilotes, onlyUnassigned: true, includeUntouched, quotas }),
   assign: (team: Team, dossierIds: number[], pilote: string | null) =>
     api.post<DispatchResult>(`/api/teams/${team}/dispatch/assign`, { dossierIds, pilote }),
   /** "Remettre en ordre": worked dossiers back to their pilot, untouched ones taken back. */
