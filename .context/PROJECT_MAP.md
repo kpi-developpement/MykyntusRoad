@@ -1,11 +1,11 @@
 # Project: MykyntusRoad
-_llm_extractor v3.0 · 2026-12-03 15:31 · 21 files · ~14,283 tokens_
+_llm_extractor v3.0 · 2026-12-10 10:38 · 21 files · ~14,311 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Tailwind, TypeScript
-**Files:** tsx 146, java 144, ts 42, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
+**Files:** tsx 147, java 144, ts 42, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
 **Manifests:**
 - `frontend/package.json` — scripts: dev=`next dev -p 3955` | build=`next build` | start=`next start -p 3955` | lint=`eslint` · deps: lucide-react@1.76.0, motion@14.14.0, next@16.4.6, react@19.3.0, react-dom@19.3.0 · devDeps: @tailwindcss/turbopack, @types/node, @types/react, @types/react-dom, eslint, eslint-config-next, tailwindcss, typescript
 
@@ -80,7 +80,7 @@ MykyntusRoad/
         globals.css [omitted]
       login/ (2 files omitted)
       pilote/ (2 files omitted)
-      securisation/ (17 files omitted)
+      securisation/ (18 files omitted)
       shared/
         components/ (95 files omitted)
         context/ (2 files omitted)
@@ -796,8 +796,8 @@ import type { DispatchResult, DispatchSummary, DossierCriteria, Pilote, RepairRe
 export const teamService = {
   pilotes: (team: Team) => api.get<Pilote[]>(`/api/teams/${team}/pilotes`),
   summary: (team: Team, criteria: DossierCriteria) => api.post<DispatchSummary>(`/api/teams/${team}/dispatch/summary`, toBody(criteria)),
-  dispatch: (team: Team, criteria: DossierCriteria, pilotes: string[], onlyUnassigned: boolean) =>
-    api.post<DispatchResult>(`/api/teams/${team}/dispatch`, { criteria: toBody(criteria), pilotes, onlyUnassigned }),
+  dispatch: (team: Team, criteria: DossierCriteria, pilotes: string[], includeUntouched = false, quotas: Record<string, number> | null = null) =>
+    api.post<DispatchResult>(`/api/teams/${team}/dispatch`, { criteria: toBody(criteria), pilotes, onlyUnassigned: true, includeUntouched, quotas }),
   assign: (team: Team, dossierIds: number[], pilote: string | null) =>
     api.post<DispatchResult>(`/api/teams/${team}/dispatch/assign`, { dossierIds, pilote }),
   repairPreview: (team: Team, criteria: DossierCriteria) => api.post<RepairResult>(`/api/teams/${team}/dispatch/repair/preview`, toBody(criteria)),
@@ -1252,6 +1252,7 @@ export interface PiloteLoad {
   assigned: number;
   treated: number;
   flags: Record<string, number>;
+  untouched: number;
 }
 
 export interface DispatchSummary {
@@ -1348,4 +1349,4 @@ export interface PilotWork {
 }
 ```
 ## Not included
-- omitted (budget): 340 files — see `[omitted]` in Structure
+- omitted (budget): 341 files — see `[omitted]` in Structure
