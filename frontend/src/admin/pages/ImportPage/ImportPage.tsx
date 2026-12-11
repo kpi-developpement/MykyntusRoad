@@ -57,7 +57,7 @@ export function ImportPage() {
       });
       setResult(res);
       setFile(null);
-      toast.success("Import terminé", `${res.createdRows} nouveaux dossiers · ${res.updatedRows} mis à jour`);
+      toast.success("Import terminé", `${res.createdRows} nouveaux dossiers · ${res.updatedRows - res.unchangedRows} modifiés · ${res.unchangedRows} identiques`);
       loadHistory();
     } catch (e) {
       const message = e instanceof Error ? e.message : "Erreur lors de l'import";

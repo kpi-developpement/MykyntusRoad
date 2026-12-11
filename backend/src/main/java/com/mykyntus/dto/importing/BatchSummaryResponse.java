@@ -24,7 +24,7 @@ public record BatchSummaryResponse(Long id, String fileName, DataSource source, 
                                    boolean rolledBack, LocalDateTime rolledBackAt, String rolledBackBy, boolean canRollback,
                                    boolean canRestore,
                                    long dossiers, long done, long late, long soon, long onTime, long unassigned, long cancelled,
-                                   LocalDate firstDate, LocalDate lastDate) {
+                                   LocalDate firstDate, LocalDate lastDate, int unchangedRows) {
 
     /**
      * What cancelling the file would do.

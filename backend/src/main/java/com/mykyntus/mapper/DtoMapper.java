@@ -43,7 +43,8 @@ public final class DtoMapper {
 
     public static ImportBatchResponse toBatch(ImportBatch b) {
         return new ImportBatchResponse(b.getId(), b.getFileName(), DataSource.orMain(b.getSource()), b.getImportedBy(), b.getImportedAt(),
-                b.getTotalRows(), b.getCreatedRows(), b.getUpdatedRows(), b.getSkippedRows());
+                b.getTotalRows(), b.getCreatedRows(), b.getUpdatedRows(), b.getSkippedRows(),
+                b.getUnchangedRows() == null ? 0 : b.getUnchangedRows());
     }
 
 }

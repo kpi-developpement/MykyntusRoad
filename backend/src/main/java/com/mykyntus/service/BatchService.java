@@ -64,7 +64,8 @@ public class BatchService {
                     b.isRolledBack(), b.getRolledBackAt(), b.getRolledBackBy(),
                     !b.isRolledBack() && user.role().canConfigure(source),
                     b.isRolledBack() && user.role().canConfigure(source),
-                    s.total, s.done, s.late, s.soon, s.onTime, s.unassigned, s.cancelled, s.first, s.last);
+                    s.total, s.done, s.late, s.soon, s.onTime, s.unassigned, s.cancelled, s.first, s.last,
+                    b.getUnchangedRows() == null ? 0 : b.getUnchangedRows());
         }).toList();
     }
 

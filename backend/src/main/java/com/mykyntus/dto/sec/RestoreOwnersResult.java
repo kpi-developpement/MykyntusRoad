@@ -8,6 +8,7 @@ package com.mykyntus.dto.sec;
  * @param kept      dossiers already with the right pilot
  * @param unknown   dossiers that never had an (active) pilot: left as they are
  * @param summary   the dispatch after the operation (null for a preview)
+ * @param freed     back to "without pilot" (they had none at the chosen time and nobody worked on them)
  */
-public record RestoreOwnersResult(long worked, long untouched, long kept, long unknown, DispatchSummary summary) {
+public record RestoreOwnersResult(long worked, long untouched, long kept, long unknown, DispatchSummary summary, long freed) {
 }

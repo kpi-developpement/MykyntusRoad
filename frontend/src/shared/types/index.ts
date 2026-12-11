@@ -295,6 +295,8 @@ export interface ImportResult {
   columns: string[];
   newColumns: string[];
   warnings: string[];
+  /** Dossiers already known that the file brought again without any change (pilots kept). */
+  unchangedRows: number;
 }
 
 export interface ImportBatch {
@@ -307,6 +309,8 @@ export interface ImportBatch {
   createdRows: number;
   updatedRows: number;
   skippedRows: number;
+  /** Already known, nothing changed (same file injected again). */
+  unchangedRows: number;
 }
 
 export interface SecSource {
@@ -485,6 +489,15 @@ export interface DispatchSummary {
   pilotes: PiloteLoad[];
 }
 
+/** One operation that changed the pilots of a date (a dispatch, a change by hand...). */
+export interface DispatchMoment {
+  /** Time of its last change: the dispatch can be put back as it was then. */
+  at: string;
+  actor: string;
+  how: string;
+  count: number;
+}
+
 /** "Rendre à chacun ses dossiers": every dossier back to the pilot it belonged to. */
 export interface RestoreOwnersResult {
   /** Worked dossiers given back to the pilot who worked them. */
@@ -495,6 +508,8 @@ export interface RestoreOwnersResult {
   /** Never had an (active) pilot: left as they are. */
   unknown: number;
   summary: DispatchSummary | null;
+  /** Back to "without pilot": none at the chosen time, nobody worked on them. */
+  freed: number;
 }
 
 /** "Remettre en ordre" of a dispatch scope. */
@@ -572,6 +587,8 @@ export interface BatchSummary {
   cancelled: number;
   firstDate: string | null;
   lastDate: string | null;
+  /** Already known, nothing changed (same file injected again). */
+  unchangedRows: number;
 }
 
 /** What restoring a cancelled file does (or did). */

@@ -163,6 +163,7 @@ public class ImportService {
 
         int created = 0;
         int updated = 0;
+        int unchanged = 0;
         int versions = 0;
         List<String> ids = new ArrayList<>(rowsById.keySet());
 
@@ -218,7 +219,6 @@ public class ImportService {
                         versions++;
                     }
                 } else {
-                    dossier.setUpdatedAt(LocalDateTime.now());
                     updated++;
                 }
                 Map<String, String> values = new LinkedHashMap<>(row.values());
@@ -229,6 +229,14 @@ public class ImportService {
                     values.values().removeIf(v -> v == null || v.isBlank());
                 }
                 Diff diff = applyValues(dossier.getRawData(), source.getPrefix(), values);
+                if (!isNew) {
+                    if (diff.lines().isEmpty()) {
+                        // the same data again: nothing changes, its pilot and his work stay as they are
+                        unchanged++;
+                    } else {
+                        dossier.setUpdatedAt(LocalDateTime.now());
+                    }
+                }
                 flagService.applyAutomatic(dossier);
                 dossier.setCancelled(null);
                 dossier.setLastImport(batch);
@@ -258,10 +266,16 @@ public class ImportService {
         batch.setCreatedRows(created);
         batch.setUpdatedRows(updated);
         batch.setSkippedRows(skipped);
+        batch.setUnchangedRows(unchanged);
+        if (created == 0 && unchanged == updated && updated > 0) {
+            warnings.add(0, "Fichier déjà injecté pour cette date : rien n'a changé, chaque dossier garde son pilote");
+        } else if (unchanged > 0) {
+            warnings.add(0, unchanged + " dossier(s) déjà connu(s) sans aucun changement : ils gardent leur pilote");
+        }
         log.info("Import {} ({}) by {} : {} created, {} updated, {} skipped", fileName, source, username, created, updated, skipped);
 
         return new ImportResultResponse(batch.getId(), fileName, batch.getTotalRows(), created, updated, skipped,
-                headers, newColumns, warnings);
+                headers, newColumns, warnings, unchanged);
     }
 
     private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");

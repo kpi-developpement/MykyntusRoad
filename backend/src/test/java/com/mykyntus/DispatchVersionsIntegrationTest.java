@@ -9,6 +9,7 @@ import com.mykyntus.dto.sec.SpreadRequest;
 import com.mykyntus.dto.sec.AssignRequest;
 import com.mykyntus.dto.sec.RepairResult;
 import com.mykyntus.dto.sec.RestoreOwnersResult;
+import com.mykyntus.dto.sec.DispatchMoment;
 import com.mykyntus.dto.importing.ImportResultResponse;
 import com.mykyntus.service.BatchService;
 import com.mykyntus.entity.Role;
@@ -212,6 +213,59 @@ class DispatchVersionsIntegrationTest {
         Map<String, String> after = owners(day, "EPS-OW");
         for (int i = 0; i < 4; i++) assertThat(after.get(eps[i])).as(eps[i]).isEqualTo("oa");
         for (int i = 4; i < 8; i++) assertThat(after.get(eps[i])).as(eps[i]).isEqualTo("ob");
+    }
+
+    /** The same file again changes nothing (pilots kept); only its new dossiers wait for the dispatch. */
+    @Test
+    void sameFileAgainChangesNothing() throws Exception {
+        LocalDate day = LocalDate.of(2026, 7, 28);
+        for (String p : List.of("ua", "ub")) {
+            piloteService.create(new PiloteCreateRequest(p, "secret1", "Pilote " + p));
+        }
+        String[] eps = {"EPS-SF-0001", "EPS-SF-0002", "EPS-SF-0003", "EPS-SF-0004"};
+        importService.importSecurisation(0, file(eps), day, "admin.secu");
+        DossierSearchRequest scope = new DossierSearchRequest(day, "EPS-SF", List.of(), null, 0, 50);
+        dispatchService.dispatch(Team.SECURISATION, new DispatchRequest(scope, List.of("ua", "ub"), true), "admin.secu");
+        Map<String, String> before = owners(day, "EPS-SF");
+
+        ImportResultResponse again = importService.importSecurisation(0, file(eps), day, "admin.secu");
+        assertThat(again.createdRows()).isZero();
+        assertThat(again.unchangedRows()).isEqualTo(4);
+        assertThat(again.warnings().getFirst()).contains("rien n'a changé");
+        assertThat(owners(day, "EPS-SF")).isEqualTo(before);
+
+        // the same file with one more dossier: only that one is without pilot
+        importService.importSecurisation(0, file("EPS-SF-0001", "EPS-SF-0002", "EPS-SF-0003", "EPS-SF-0004", "EPS-SF-0005"), day, "admin.secu");
+        Map<String, String> after = owners(day, "EPS-SF");
+        assertThat(after).containsEntry("EPS-SF-0005", "null");
+        before.forEach((k, v) -> assertThat(after.get(k)).isEqualTo(v));
+    }
+
+    /** A dispatch spoilt afterwards is put back as it was right after it. */
+    @Test
+    void putTheDispatchBackAsItWas() throws Exception {
+        LocalDate day = LocalDate.of(2026, 7, 29);
+        for (String p : List.of("ta", "tb", "tc")) {
+            piloteService.create(new PiloteCreateRequest(p, "secret1", "Pilote " + p));
+        }
+        importService.importSecurisation(0, file("EPS-TM-0001", "EPS-TM-0002", "EPS-TM-0003", "EPS-TM-0004"), day, "admin.secu");
+        DossierSearchRequest scope = new DossierSearchRequest(day, "EPS-TM", List.of(), null, 0, 50);
+        dispatchService.dispatch(Team.SECURISATION, new DispatchRequest(scope, List.of("ta", "tb"), true), "admin.secu");
+        Map<String, String> good = owners(day, "EPS-TM");
+        // spoilt: everything given to tc by hand
+        List<Long> ids = dossierService.search(scope).rows().content().stream().map(DossierRowResponse::id).toList();
+        dispatchService.assign(Team.SECURISATION, new AssignRequest(ids, "tc"), "admin.secu");
+
+        List<DispatchMoment> history = dispatchService.history(Team.SECURISATION, scope);
+        assertThat(history).hasSize(2);
+        DispatchMoment dispatch = history.get(1);
+        assertThat(dispatch.how()).isEqualTo("dispatch");
+        assertThat(dispatch.count()).isEqualTo(4);
+
+        RestoreOwnersResult preview = dispatchService.restoreOwners(Team.SECURISATION, scope, false, "admin.secu", dispatch.at());
+        assertThat(preview.untouched()).isEqualTo(4);
+        dispatchService.restoreOwners(Team.SECURISATION, scope, true, "admin.secu", dispatch.at());
+        assertThat(owners(day, "EPS-TM")).isEqualTo(good);
     }
 
     private Map<String, Long> loads(DossierSearchRequest scope) {

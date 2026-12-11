@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import java.time.LocalDateTime;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.util.List;
 
@@ -61,14 +63,24 @@ public class TeamController {
 
     /** What "Rendre à chacun ses dossiers" would do. */
     @PostMapping("/dispatch/restore-owners/preview")
-    public RestoreOwnersResult restoreOwnersPreview(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) {
-        return dispatchService.restoreOwners(managed(team, jwt), criteria, false, jwt.getSubject());
+    public RestoreOwnersResult restoreOwnersPreview(@PathVariable String team, @RequestBody DossierSearchRequest criteria,
+                                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime at,
+                                                   @AuthenticationPrincipal Jwt jwt) {
+        return dispatchService.restoreOwners(managed(team, jwt), criteria, false, jwt.getSubject(), at);
     }
 
-    /** Every dossier back to its pilot: the ones he worked and the ones he had untouched. */
+    /** Every dossier back to its pilot (as at "at", or as before the last cancellation): worked and untouched ones. */
     @PostMapping("/dispatch/restore-owners")
-    public RestoreOwnersResult restoreOwners(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) {
-        return dispatchService.restoreOwners(managed(team, jwt), criteria, true, jwt.getSubject());
+    public RestoreOwnersResult restoreOwners(@PathVariable String team, @RequestBody DossierSearchRequest criteria,
+                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime at,
+                                             @AuthenticationPrincipal Jwt jwt) {
+        return dispatchService.restoreOwners(managed(team, jwt), criteria, true, jwt.getSubject(), at);
+    }
+
+    /** The operations that changed the pilots of the scope, newest first. */
+    @PostMapping("/dispatch/history")
+    public List<DispatchMoment> history(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) {
+        return dispatchService.history(managed(team, jwt), criteria);
     }
 
     /** Chosen dossiers shared out between chosen pilots. */
