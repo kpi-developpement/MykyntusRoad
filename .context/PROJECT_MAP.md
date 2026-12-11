@@ -1,11 +1,11 @@
 # Project: MykyntusRoad
-_llm_extractor v3.0 · 2026-12-10 14:35 · 21 files · ~14,615 tokens_
+_llm_extractor v3.0 · 2026-12-11 10:54 · 20 files · ~14,193 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Tailwind, TypeScript
-**Files:** tsx 147, java 145, ts 42, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
+**Files:** tsx 148, java 146, ts 42, css 13, md 4, yaml 4, dockerfile 2, json 2, bash 1, xml 1, html 1, js 1
 **Manifests:**
 - `frontend/package.json` — scripts: dev=`next dev -p 3955` | build=`next build` | start=`next start -p 3955` | lint=`eslint` · deps: lucide-react@1.76.0, motion@14.14.0, next@16.4.6, react@19.3.0, react-dom@19.3.0 · devDeps: @tailwindcss/turbopack, @types/node, @types/react, @types/react-dom, eslint, eslint-config-next, tailwindcss, typescript
 
@@ -20,7 +20,7 @@ _llm_extractor v3.0 · 2026-12-10 14:35 · 21 files · ~14,615 tokens_
 - **SecTeamController**: GET /api/sec/pilotes (pilotes) · POST /api/sec/pilotes (createPilote) · PUT /api/sec/pilotes/{id} (updatePilote) · DELETE /api/sec/pilotes/{id} (deletePilote) · POST /api/sec/dispatch/summary (summary) · POST /api/sec/dispatch (dispatch) · POST /api/sec/dispatch/assign (assign) · POST /api/sec/dispatch/transfer (transfer) · POST /api/sec/dispatch/unassign (unassign)
 - **SecurisationController**: GET /api/sec/sources (sources) · POST /api/sec/imports/{slot} (importFile) · GET /api/sec/imports (history)
 - **SourceColumnController**: GET /api/source-columns (findAll) · PUT /api/source-columns/{id} (update)
-- **TeamController**: GET /api/teams/{team}/pilotes (pilotes) · POST /api/teams/{team}/dispatch/summary (summary) · POST /api/teams/{team}/dispatch (dispatch) · POST /api/teams/{team}/dispatch/assign (assign) · POST /api/teams/{team}/dispatch/repair/preview (repairPreview) · POST /api/teams/{team}/dispatch/repair (repair) · POST /api/teams/{team}/dispatch/restore-owners/preview (restoreOwnersPreview) · POST /api/teams/{team}/dispatch/restore-owners (restoreOwners) · POST /api/teams/{team}/dispatch/spread (spread) · POST /api/teams/{team}/dispatch/transfer (transfer) · POST /api/teams/{team}/dispatch/unassign (unassign)
+- **TeamController**: GET /api/teams/{team}/pilotes (pilotes) · POST /api/teams/{team}/dispatch/summary (summary) · POST /api/teams/{team}/dispatch (dispatch) · POST /api/teams/{team}/dispatch/assign (assign) · POST /api/teams/{team}/dispatch/repair/preview (repairPreview) · POST /api/teams/{team}/dispatch/repair (repair) · POST /api/teams/{team}/dispatch/restore-owners/preview (restoreOwnersPreview) · POST /api/teams/{team}/dispatch/restore-owners (restoreOwners) · POST /api/teams/{team}/dispatch/history (history) · POST /api/teams/{team}/dispatch/spread (spread) · POST /api/teams/{team}/dispatch/transfer (transfer) · POST /api/teams/{team}/dispatch/unassign (unassign)
 - **UserController**: GET /api/users (findAll) · POST /api/users (create) · PUT /api/users/{id} (update) · DELETE /api/users/{id} (delete)
 
 ### Front routes
@@ -51,7 +51,7 @@ MykyntusRoad/
             SourceColumnController.java [sig]
             TeamController.java [sig]
             UserController.java [sig]
-          dto/ (50 files omitted)
+          dto/ (51 files omitted)
           entity/ (18 files omitted)
           exception/
             GlobalExceptionHandler.java [sig]
@@ -80,7 +80,7 @@ MykyntusRoad/
         globals.css [omitted]
       login/ (2 files omitted)
       pilote/ (2 files omitted)
-      securisation/ (18 files omitted)
+      securisation/ (19 files omitted)
       shared/
         components/ (95 files omitted)
         context/ (2 files omitted)
@@ -88,9 +88,8 @@ MykyntusRoad/
         hooks/ (11 files omitted)
         pages/ (7 files omitted)
         services/
-          teamService.ts
           userService.ts
-          … +9 files omitted
+          … +10 files omitted
         types/
           index.ts
           navigation.ts [omitted]
@@ -647,10 +646,17 @@ public class TeamController {
     public RepairResult repair(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) { … }
 
     @PostMapping("/dispatch/restore-owners/preview")
-    public RestoreOwnersResult restoreOwnersPreview(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) { … }
+    public RestoreOwnersResult restoreOwnersPreview(@PathVariable String team, @RequestBody DossierSearchRequest criteria,
+                                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime at,
+                                                   @AuthenticationPrincipal Jwt jwt) { … }
 
     @PostMapping("/dispatch/restore-owners")
-    public RestoreOwnersResult restoreOwners(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) { … }
+    public RestoreOwnersResult restoreOwners(@PathVariable String team, @RequestBody DossierSearchRequest criteria,
+                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime at,
+                                             @AuthenticationPrincipal Jwt jwt) { … }
+
+    @PostMapping("/dispatch/history")
+    public List<DispatchMoment> history(@PathVariable String team, @RequestBody DossierSearchRequest criteria, @AuthenticationPrincipal Jwt jwt) { … }
 
     @PostMapping("/dispatch/spread")
     public DispatchResult spread(@PathVariable String team, @RequestBody SpreadRequest request, @AuthenticationPrincipal Jwt jwt) { … }
@@ -791,33 +797,6 @@ import { BrandLoader } from "@/shared/components/layout/BrandLoader/BrandLoader"
 import { homeFor, useAuth } from "@/shared/context/AuthContext";
 
 export default function Home() { … }
-```
-
-### frontend/src/shared/services/teamService.ts
-```ts
-import { api } from "./api";
-import { toBody } from "./dossierService";
-import type { DispatchResult, DispatchSummary, DossierCriteria, Pilote, RepairResult, RestoreOwnersResult, Team } from "../types";
-
-export const teamService = {
-  pilotes: (team: Team) => api.get<Pilote[]>(`/api/teams/${team}/pilotes`),
-  summary: (team: Team, criteria: DossierCriteria) => api.post<DispatchSummary>(`/api/teams/${team}/dispatch/summary`, toBody(criteria)),
-  dispatch: (team: Team, criteria: DossierCriteria, pilotes: string[], includeUntouched = false, quotas: Record<string, number> | null = null) =>
-    api.post<DispatchResult>(`/api/teams/${team}/dispatch`, { criteria: toBody(criteria), pilotes, onlyUnassigned: true, includeUntouched, quotas }),
-  assign: (team: Team, dossierIds: number[], pilote: string | null) =>
-    api.post<DispatchResult>(`/api/teams/${team}/dispatch/assign`, { dossierIds, pilote }),
-  restoreOwnersPreview: (team: Team, criteria: DossierCriteria) =>
-    api.post<RestoreOwnersResult>(`/api/teams/${team}/dispatch/restore-owners/preview`, toBody(criteria)),
-  restoreOwners: (team: Team, criteria: DossierCriteria) => api.post<RestoreOwnersResult>(`/api/teams/${team}/dispatch/restore-owners`, toBody(criteria)),
-  repairPreview: (team: Team, criteria: DossierCriteria) => api.post<RepairResult>(`/api/teams/${team}/dispatch/repair/preview`, toBody(criteria)),
-  repair: (team: Team, criteria: DossierCriteria) => api.post<RepairResult>(`/api/teams/${team}/dispatch/repair`, toBody(criteria)),
-  spread: (team: Team, criteria: DossierCriteria, dossierIds: number[], pilotes: string[]) =>
-    api.post<DispatchResult>(`/api/teams/${team}/dispatch/spread`, { criteria: toBody(criteria), dossierIds, pilotes }),
-  transfer: (team: Team, criteria: DossierCriteria, from: string, to: string[], count: number | null, includeTreated = false) =>
-    api.post<DispatchResult>(`/api/teams/${team}/dispatch/transfer`, { criteria: toBody(criteria), from, to, count, includeTreated }),
-  unassign: (team: Team, criteria: DossierCriteria, pilote: string | null, includeTreated = false) =>
-    api.post<DispatchResult>(`/api/teams/${team}/dispatch/unassign`, { criteria: toBody(criteria), pilote, includeTreated }),
-};
 ```
 
 ### frontend/src/shared/services/userService.ts
@@ -1099,6 +1078,7 @@ export interface ImportResult {
   columns: string[];
   newColumns: string[];
   warnings: string[];
+  unchangedRows: number;
 }
 
 export interface ImportBatch {
@@ -1111,6 +1091,7 @@ export interface ImportBatch {
   createdRows: number;
   updatedRows: number;
   skippedRows: number;
+  unchangedRows: number;
 }
 
 export interface SecSource {
@@ -1272,12 +1253,20 @@ export interface DispatchSummary {
   pilotes: PiloteLoad[];
 }
 
+export interface DispatchMoment {
+  at: string;
+  actor: string;
+  how: string;
+  count: number;
+}
+
 export interface RestoreOwnersResult {
   worked: number;
   untouched: number;
   kept: number;
   unknown: number;
   summary: DispatchSummary | null;
+  freed: number;
 }
 
 export interface RepairResult {
@@ -1336,6 +1325,7 @@ export interface BatchSummary {
   cancelled: number;
   firstDate: string | null;
   lastDate: string | null;
+  unchangedRows: number;
 }
 
 export interface RestorePreview {
@@ -1366,4 +1356,4 @@ export interface PilotWork {
 }
 ```
 ## Not included
-- omitted (budget): 342 files — see `[omitted]` in Structure
+- omitted (budget): 345 files — see `[omitted]` in Structure
