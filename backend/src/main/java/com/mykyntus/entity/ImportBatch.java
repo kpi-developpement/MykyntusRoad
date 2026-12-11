@@ -39,6 +39,9 @@ public class ImportBatch {
     private int updatedRows;
     private int skippedRows;
 
+    /** Dossiers already known that the file brought again without changing anything (same file injected again). */
+    private Integer unchangedRows;
+
     /** Cancelled: its values were removed from the dossiers (the line stays in the history). */
     private Boolean rolledBack;
 

@@ -234,6 +234,56 @@ public class DispatchService {
      */
     @Transactional
     public RestoreOwnersResult restoreOwners(Team team, DossierSearchRequest criteria, boolean write, String actor) {
+        return restoreOwners(team, criteria, write, actor, null);
+    }
+
+    /** The operations that changed the pilots of the scope, newest first (to put the dispatch back as after one of them). */
+    @Transactional(readOnly = true)
+    public List<DispatchMoment> history(Team team, DossierSearchRequest criteria) {
+        List<Long> ids = scope(team, criteria).stream().map(ScopeRow::id).toList();
+        record Key(LocalDateTime minute, String actor, String how) {
+        }
+        Map<Key, long[]> counts = new LinkedHashMap<>();
+        Map<Key, LocalDateTime> last = new HashMap<>();
+        for (com.mykyntus.entity.DossierEvent e : assignedEvents(team, ids, null)) {
+            String detail = e.getDetail() == null ? "" : e.getDetail();
+            int open = detail.lastIndexOf('(');
+            String how = open >= 0 && detail.endsWith(")") ? detail.substring(open + 1, detail.length() - 1) : "modification";
+            Key key = new Key(e.getAt().withSecond(0).withNano(0), e.getActor(), how);
+            counts.computeIfAbsent(key, k -> new long[1])[0]++;
+            last.merge(key, e.getAt(), (a, b) -> a.isAfter(b) ? a : b);
+        }
+        return counts.entrySet().stream()
+                .map(en -> new DispatchMoment(last.get(en.getKey()), en.getKey().actor(), en.getKey().how(), en.getValue()[0]))
+                .sorted(Comparator.comparing(DispatchMoment::at).reversed())
+                .limit(40)
+                .toList();
+    }
+
+    /** ASSIGNED events of the team on these dossiers (up to a time if given), oldest first. */
+    private List<com.mykyntus.entity.DossierEvent> assignedEvents(Team team, List<Long> ids, LocalDateTime upTo) {
+        List<com.mykyntus.entity.DossierEvent> all = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i += CHUNK) {
+            all.addAll(em.createQuery("select e from DossierEvent e join fetch e.dossier where e.dossier.id in :ids and e.type = :assigned"
+                            + " and e.section = :section and e.fieldLabel = :label and e.at <= :upTo order by e.at asc, e.id asc",
+                            com.mykyntus.entity.DossierEvent.class)
+                    .setParameter("ids", ids.subList(i, Math.min(i + CHUNK, ids.size())))
+                    .setParameter("assigned", com.mykyntus.entity.EventType.ASSIGNED)
+                    .setParameter("section", team.section())
+                    .setParameter("label", team.label())
+                    .setParameter("upTo", upTo == null ? LocalDateTime.now().plusYears(1) : upTo)
+                    .getResultList());
+        }
+        all.sort(Comparator.comparing(com.mykyntus.entity.DossierEvent::getAt).thenComparing(com.mykyntus.entity.DossierEvent::getId));
+        return all;
+    }
+
+    /**
+     * @param at the dispatch is put back as it was at this time (each dossier to the pilot it had then);
+     *           null = as before the latest cancellation of each dossier, otherwise its last pilot
+     */
+    @Transactional
+    public RestoreOwnersResult restoreOwners(Team team, DossierSearchRequest criteria, boolean write, String actor, LocalDateTime at) {
         Map<String, AppUser> active = piloteService.activePilotes(team);
         List<AppUser> all = piloteService.allPilotes(team);
         Set<String> teamPilots = all.stream().map(AppUser::getUsername).collect(Collectors.toSet());
@@ -245,13 +295,14 @@ public class DispatchService {
         List<ScopeRow> scope = scope(team, criteria);
         List<Long> ids = scope.stream().map(ScopeRow::id).toList();
         Map<Long, String> worker = lastWriters(team, ids, teamPilots);
-        Map<Long, String> owner = formerOwners(team, ids, usernames);
+        Map<Long, String> owner = at == null ? formerOwners(team, ids, usernames) : ownersAt(team, ids, usernames, at);
 
         Map<String, List<Long>> plan = new HashMap<>();
         long worked = 0;
         long untouched = 0;
         long kept = 0;
         long unknown = 0;
+        long freed = 0;
         for (ScopeRow row : scope) {
             String w = worker.get(row.id());
             String target = w != null && active.containsKey(w) ? w : null;
@@ -260,7 +311,11 @@ public class DispatchService {
                 String o = owner.get(row.id());
                 target = o != null && active.containsKey(o) ? o : null;
             }
-            if (target == null) {
+            if (target == null && at != null && w == null && row.assignedTo() != null) {
+                // no pilot at that time and nobody worked on it since: back to "without pilot"
+                plan.computeIfAbsent(null, k -> new ArrayList<>()).add(row.id());
+                freed++;
+            } else if (target == null) {
                 unknown++;
             } else if (target.equals(row.assignedTo())) {
                 kept++;
@@ -271,11 +326,25 @@ public class DispatchService {
             }
         }
         if (!write) {
-            return new RestoreOwnersResult(worked, untouched, kept, unknown, null);
+            return new RestoreOwnersResult(worked, untouched, kept, unknown, null, freed);
         }
         apply(team, plan, scope, active, actor, "rendu à son pilote d'avant");
         log.info("Restore owners {} by {}: {} worked + {} untouched given back", team, actor, worked, untouched);
-        return new RestoreOwnersResult(worked, untouched, kept, unknown, summarize(team, scope(team, criteria)));
+        return new RestoreOwnersResult(worked, untouched, kept, unknown, summarize(team, scope(team, criteria)), freed);
+    }
+
+    /** dossier id -> its pilot at that time (dossiers without pilot then are left out). */
+    private Map<Long, String> ownersAt(Team team, List<Long> ids, Map<String, String> usernames, LocalDateTime at) {
+        Map<Long, String> owners = new HashMap<>();
+        for (com.mykyntus.entity.DossierEvent e : assignedEvents(team, ids, at)) {
+            String u = e.getNewValue() == null ? null : usernames.get(e.getNewValue().trim());
+            if (u == null) {
+                owners.remove(e.getDossier().getId());
+            } else {
+                owners.put(e.getDossier().getId(), u);
+            }
+        }
+        return owners;
     }
 
     /**

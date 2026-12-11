@@ -67,7 +67,7 @@ export function GlobalImportCard({ source, date, onImported }: GlobalImportCardP
       );
       setResult(res);
       setFile(null);
-      toast.success("Fichier global importé", `${res.createdRows} nouveaux · ${res.updatedRows} mis à jour · drapeaux calculés`);
+      toast.success("Fichier global importé", `${res.createdRows} nouveaux · ${res.updatedRows - res.unchangedRows} modifiés · ${res.unchangedRows} identiques · drapeaux calculés`);
       onImported();
     } catch (e) {
       toast.error("Échec de l'import", e instanceof Error ? e.message : undefined);
@@ -127,10 +127,11 @@ export function GlobalImportCard({ source, date, onImported }: GlobalImportCardP
               </div>
 
               {result && (
-                <div className="mb-4 grid animate-scale-in grid-cols-3 gap-2 text-center">
+                <div className="mb-4 grid animate-scale-in grid-cols-4 gap-2 text-center">
                   {[
                     ["Nouveaux", result.createdRows],
-                    ["Mis à jour", result.updatedRows],
+                    ["Modifiés", result.updatedRows - result.unchangedRows],
+                    ["Identiques", result.unchangedRows],
                     ["Ignorés", result.skippedRows],
                   ].map(([label, n]) => (
                     <div key={label} className="rounded-2xl bg-white/[0.07] py-2 ring-1 ring-white/10">

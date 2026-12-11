@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, ChevronDown, FilePlus2, FileX2, RefreshCw, Rows3, TriangleAlert } from "lucide-react";
+import { ArrowRight, ChevronDown, Equal, FilePlus2, FileX2, RefreshCw, Rows3, TriangleAlert } from "lucide-react";
 import { Button1 } from "@/shared/components/button/Button1/Button1";
 import { LinkButton } from "@/shared/components/button/LinkButton/LinkButton";
 import { StatCard } from "@/shared/components/card/StatCard/StatCard";
@@ -48,10 +48,11 @@ export function ImportResultCard({ result, onReset, dossiersHref = "/admin/suivi
       </div>
 
       <div className="space-y-6 p-6">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <StatCard label="Lignes lues" value={result.totalRows} tone="slate" icon={<Rows3 />} />
           <StatCard label="Nouveaux dossiers" value={result.createdRows} tone="emerald" icon={<FilePlus2 />} />
-          <StatCard label="Mis à jour" value={result.updatedRows} tone="brand" icon={<RefreshCw />} />
+          <StatCard label="Modifiés" value={result.updatedRows - (result.unchangedRows ?? 0)} tone="brand" icon={<RefreshCw />} />
+          <StatCard label="Identiques" value={result.unchangedRows ?? 0} tone="slate" icon={<Equal />} />
           <StatCard label="Ignorées" value={result.skippedRows} tone="amber" icon={<FileX2 />} />
         </div>
 

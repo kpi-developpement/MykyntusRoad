@@ -418,3 +418,8 @@
     transition: none;
   }
 }
+
+.badgeSame {
+  color: #475569;
+  background: #f1f5f9;
+}

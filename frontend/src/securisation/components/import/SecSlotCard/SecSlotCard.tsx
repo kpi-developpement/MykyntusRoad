@@ -46,7 +46,7 @@ export function SecSlotCard({ source, index, date, onImported }: SecSlotCardProp
       );
       setResult(res);
       setFile(null);
-      toast.success(`Fichier ${source.slot} importé`, `${res.updatedRows} dossiers enrichis · ${res.createdRows} nouveaux`);
+      toast.success(`Fichier ${source.slot} importé`, `${res.updatedRows - res.unchangedRows} dossiers enrichis · ${res.unchangedRows} identiques · ${res.createdRows} nouveaux`);
       onImported();
     } catch (e) {
       toast.error("Échec de l'import", e instanceof Error ? e.message : undefined);
@@ -97,7 +97,8 @@ export function SecSlotCard({ source, index, date, onImported }: SecSlotCardProp
         {result && (
           <div className="mt-4 animate-fade-in rounded-2xl bg-emerald-50/70 px-3.5 py-3 text-xs text-emerald-900 ring-1 ring-emerald-200">
             <p className="font-semibold">
-              {result.updatedRows} dossiers enrichis · {result.createdRows} nouveaux · {result.skippedRows} ignorés
+              {result.updatedRows - result.unchangedRows} dossiers enrichis · {result.unchangedRows} identiques · {result.createdRows} nouveaux ·{" "}
+              {result.skippedRows} ignorés
             </p>
             <p className="mt-0.5">
               {result.columns.length} colonnes lues

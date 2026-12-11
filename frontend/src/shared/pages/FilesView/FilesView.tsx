@@ -238,6 +238,10 @@ function FileCard({
           <span>{formatDateTime(b.importedAt)}</span>
           <span>par {b.importedBy}</span>
           <span>dossiers du {range}</span>
+          {b.skippedRows > 0 && <span>{b.skippedRows} ligne(s) ignorée(s)</span>}
+          {b.createdRows === 0 && b.updatedRows > 0 && (b.unchangedRows ?? 0) === b.updatedRows && (
+            <span className={`${styles.badge} ${styles.badgeSame}`}>Fichier déjà injecté · rien changé</span>
+          )}
         </div>
       </div>
 
@@ -279,12 +283,12 @@ function FileCard({
           <div className={styles.statLabel}>créés</div>
         </div>
         <div className={styles.stat}>
-          <div className={styles.statValue}>{b.updatedRows}</div>
-          <div className={styles.statLabel}>mis à jour</div>
+          <div className={styles.statValue}>{b.updatedRows - (b.unchangedRows ?? 0)}</div>
+          <div className={styles.statLabel}>modifiés</div>
         </div>
-        <div className={styles.stat}>
-          <div className={styles.statValue}>{b.skippedRows}</div>
-          <div className={styles.statLabel}>ignorés</div>
+        <div className={styles.stat} title="Déjà connus, rien n'a changé : ils gardent leur pilote">
+          <div className={styles.statValue}>{b.unchangedRows ?? 0}</div>
+          <div className={styles.statLabel}>identiques</div>
         </div>
       </div>
 

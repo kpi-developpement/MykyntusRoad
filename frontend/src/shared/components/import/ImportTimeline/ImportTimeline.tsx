@@ -61,7 +61,8 @@ export function ImportTimeline({ batches }: { batches: ImportBatch[] | null }) {
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <Badge1 tone="emerald">+{b.createdRows} créés</Badge1>
-              <Badge1 tone="brand">{b.updatedRows} mis à jour</Badge1>
+              {b.updatedRows - (b.unchangedRows ?? 0) > 0 && <Badge1 tone="brand">{b.updatedRows - (b.unchangedRows ?? 0)} modifiés</Badge1>}
+              {(b.unchangedRows ?? 0) > 0 && <Badge1 tone="slate">{b.unchangedRows} identiques</Badge1>}
               {b.source !== "MAIN" && <Badge1 tone="sky">{SOURCE_LABELS[b.source]}</Badge1>}
               {b.skippedRows > 0 && <Badge1 tone="amber">{b.skippedRows} ignorés</Badge1>}
             </div>
